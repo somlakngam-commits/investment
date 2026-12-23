@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#e9edf3" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0e131a" media="(prefers-color-scheme: dark)" />
+  <meta name="color-scheme" content="light dark" />
+  <script src="shared/theme.js"></script>
+  <title>กระดานราคาหุ้นสด</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="shared/base.css" />
+  <link rel="stylesheet" href="board.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M3 24 L11 14 L17 19 L29 6' stroke='%230b8457' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24 L11 14 L17 19 L29 6" /></svg>
+      <h1>กระดานราคาหุ้นสด</h1>
+    </div>
+
+    <div class="search" role="search">
+      <label for="search-input" class="sr-only">ค้นหาหุ้น</label>
+      <input id="search-input" type="search" autocomplete="off" spellcheck="false"
+             placeholder="ค้นหาหุ้น เช่น PTT, KBANK, AAPL, Tesla" aria-controls="search-results" aria-expanded="false" />
+      <ul id="search-results" class="search-results" role="listbox" hidden></ul>
+    </div>
+
+    <div class="status">
+      <p class="conn" id="conn" aria-live="polite"><span class="dot"></span><span id="conn-text">กำลังเชื่อมต่อ…</span></p>
+    </div>
+  </header>
+
+  <main>
+    <section class="ticker" aria-label="ราคาที่ติดตาม">
+      <div class="ticker-view" id="ticker-view">
+        <div class="ticker-track indices" id="indices"></div>
+      </div>
+      <button class="fab" id="strip-edit" type="button" title="ปรับแต่งรายการที่แสดง">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
+        <span id="strip-edit-label" class="fab-label">ปรับแต่ง</span>
+      </button>
+    </section>
+
+    <section class="board">
+      <div class="board-head">
+        <div class="tabs" role="tablist" aria-label="กรองตามตลาด">
+          <button role="tab" data-filter="all" aria-selected="true">ทั้งหมด</button>
+          <button role="tab" data-filter="th" aria-selected="false">หุ้นไทย</button>
+          <button role="tab" data-filter="global" aria-selected="false">ต่างประเทศ</button>
+          <button role="tab" data-filter="other" aria-selected="false">อื่นๆ</button>
+        </div>
+        <button class="link-btn" id="reset-btn" type="button">ล้างรายการทั้งหมด</button>
+      </div>
+
+      <table class="quotes">
+        <thead>
+          <tr>
+            <th scope="col" class="c-sym">หลักทรัพย์</th>
+            <th scope="col" class="c-spark">วันนี้</th>
+            <th scope="col" class="c-num">ราคาล่าสุด</th>
+            <th scope="col" class="c-num">เปลี่ยนแปลง</th>
+            <th scope="col" class="c-num c-hide-sm">ต่ำสุด–สูงสุด</th>
+            <th scope="col" class="c-num c-hide-md">ปริมาณ</th>
+            <th scope="col" class="c-act"><span class="sr-only">ลบ</span></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="empty" id="empty" hidden>ยังไม่มีหุ้นในหมวดนี้ พิมพ์ชื่อหุ้นในช่องค้นหาด้านบนเพื่อเพิ่ม</p>
+    </section>
+
+    <p class="footnote">ข้อมูลจาก Yahoo Finance · หุ้นไทยช้ากว่าจริงประมาณ 30 นาที · ใช้ติดตามราคาเท่านั้น ไม่ใช่สำหรับส่งคำสั่งซื้อขาย</p>
+  </main>
+
+  <dialog id="detail" aria-labelledby="d-symbol">
+    <div class="d-head">
+      <div>
+        <h2 id="d-symbol"></h2>
+        <p id="d-name" class="muted"></p>
+      </div>
+      <button class="icon-btn" id="d-close" type="button" aria-label="ปิด">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+    <div class="d-price">
+      <span id="d-last" class="d-last"></span>
+      <span id="d-chg" class="d-chg"></span>
+      <span id="d-thb" class="d-thb muted"></span>
+    </div>
+    <p id="d-meta" class="muted small"></p>
+    <div class="ranges" role="group" aria-label="ช่วงเวลา">
+      <button data-range="1d" aria-pressed="true">1 วัน</button>
+      <button data-range="5d" aria-pressed="false">5 วัน</button>
+      <button data-range="1mo" aria-pressed="false">1 เดือน</button>
+      <button data-range="6mo" aria-pressed="false">6 เดือน</button>
+      <button data-range="1y" aria-pressed="false">1 ปี</button>
+      <button data-range="5y" aria-pressed="false">5 ปี</button>
+    </div>
+    <div class="chart-wrap">
+      <svg id="d-chart" class="chart" preserveAspectRatio="none"></svg>
+      <div id="d-tip" class="tip" hidden></div>
+    </div>
+    <dl class="stats" id="d-stats"></dl>
+    <section class="dv" id="d-div" aria-labelledby="dv-title" hidden></section>
+  </dialog>
+
+  <dialog id="idx-picker" class="picker" aria-labelledby="idx-title">
+    <div class="d-head">
+      <div>
+        <h2 id="idx-title">เลือกสิ่งที่แสดงด้านบน</h2>
+        <p class="muted small">ค้นหาหุ้น ดัชนี กองทุน คริปโต หรือค่าเงิน แล้วกดเพิ่ม</p>
+      </div>
+      <button class="icon-btn" id="idx-close" type="button" aria-label="ปิด">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+    <div class="pick-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+      <label for="pick-input" class="sr-only">ค้นหา</label>
+      <input id="pick-input" type="search" autocomplete="off" spellcheck="false" placeholder="ค้นหา เช่น SET, Nikkei, PTT, Apple, ทองคำ" />
+    </div>
+    <div class="pick-chosen-wrap">
+      <p class="pick-label-row"><span id="idx-count"></span></p>
+      <div id="pick-chosen" class="pick-chosen"></div>
+    </div>
+    <p class="pick-heading" id="pick-heading"></p>
+    <ul id="pick-list" class="pick-list"></ul>
+    <div class="pick-foot">
+      <button class="link-btn" id="idx-reset" type="button">ล้างทั้งหมด</button>
+      <button class="btn-primary" id="idx-done" type="button">เสร็จ</button>
+    </div>
+  </dialog>
+
+  <nav class="qa" id="qa" aria-label="ไปยังหน้า">
+    <div class="qa-menu" id="qa-menu" hidden>
+      <a class="qa-item" href="./" aria-current="page">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9h16M4 14h16M10 9v11" /></svg>
+        </span>
+        <span class="qa-text"><b>กระดานหุ้น</b><small>ราคาหุ้นสด และรายการที่ติดตาม</small></span>
+      </a>
+      <a class="qa-item" href="invest/">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 19h16M6 16V11M11 16V7M16 16v-5M20 5l-4 3-3-2-5 4" /></svg>
+        </span>
+        <span class="qa-text"><b>การลงทุน</b><small>บันทึกซื้อ-ขาย และติดตามพอร์ต</small></span>
+      </a>
+      <a class="qa-item" href="growth/">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /><path d="M12 2v3M22 12h-3" /></svg>
+        </span>
+        <span class="qa-text"><b>ติดตามการเติบโต</b><small>เป้าหมาย และกราฟการเติบโตของพอร์ต</small></span>
+      </a>
+      <a class="qa-item" href="debts/">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6M6 10v10h12V10M10 20v-5h4v5" /></svg>
+        </span>
+        <span class="qa-text"><b>หนี้และค่างวด</b><small>บ้าน ประกัน รถ ยอดคงเหลือ</small></span>
+      </a>
+    </div>
+    <button class="qa-btn" id="qa-btn" type="button" aria-expanded="false" aria-controls="qa-menu" aria-label="เปิดเมนู">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    </button>
+  </nav>
+
+  <script src="shared/config.js"></script>
+  <script src="shared/market.js"></script>
+  <script src="board.js"></script>
+  <script src="shared/quick-menu.js"></script>
+</body>
+</html>

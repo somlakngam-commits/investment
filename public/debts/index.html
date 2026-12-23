@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#e9edf3" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0e131a" media="(prefers-color-scheme: dark)" />
+  <meta name="color-scheme" content="light dark" />
+  <script src="../shared/theme.js"></script>
+  <title>หนี้และค่างวด</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared/base.css" />
+  <link rel="stylesheet" href="debts.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='12' stroke='%232f46c9' stroke-width='4' fill='none'/><circle cx='16' cy='16' r='4' fill='%232f46c9'/></svg>" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 15 L16 6 L27 15 M8 13 V26 H24 V13 M13 26 V19 H19 V26" /></svg>
+      <h1>หนี้และค่างวด</h1>
+    </div>
+    <div class="status"><span class="muted small" id="db-updated"></span></div>
+  </header>
+
+  <main class="inv gr db">
+    <p class="inv-error" id="db-error" role="alert" hidden></p>
+    <p class="muted db-loading" id="db-loading">กำลังโหลด…</p>
+
+    <!-- nothing yet: start from a common kind of debt -->
+    <section class="board inv-card db-empty" id="db-empty" hidden>
+      <h2>เพิ่มรายการหนี้แรก</h2>
+      <p class="muted">ใส่ยอดหนี้ที่เหลือ แล้วบันทึกยอดที่จ่ายแต่ละเดือน รวมถึงยอดโปะ ระบบจะคำนวณยอดคงเหลือ ดอกเบี้ย และวันที่จะปิดหนี้ให้</p>
+      <div class="db-starters">
+        <button type="button" data-new="house"><span class="db-ico" data-kind="house"></span><b>สินเชื่อบ้าน</b><small>ลดต้นลดดอก</small></button>
+        <button type="button" data-new="insurance"><span class="db-ico" data-kind="insurance"></span><b>ประกันบ้าน</b><small>ผ่อนรายเดือน</small></button>
+        <button type="button" data-new="car"><span class="db-ico" data-kind="car"></span><b>สินเชื่อรถ</b><small>ดอกเบี้ยคงที่</small></button>
+        <button type="button" data-new="other"><span class="db-ico" data-kind="other"></span><b>อื่นๆ</b><small>บัตร ผ่อนของ ฯลฯ</small></button>
+      </div>
+    </section>
+
+    <!-- all debts together -->
+    <section class="board inv-card db-sum" id="db-sum" aria-labelledby="sum-title" hidden>
+      <div class="db-sum-main">
+        <h2 id="sum-title" class="muted">ยอดคงเหลือรวม</h2>
+        <p class="gr-amounts"><b id="s-left">–</b> <span class="muted">จาก <span id="s-start">–</span></span></p>
+        <div class="gr-bar" role="progressbar" id="s-bar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="sum-title"><i id="s-fill"></i></div>
+        <div class="gr-bar-legend"><b id="s-pct">0%</b><span class="muted" id="s-paid"></span></div>
+      </div>
+      <dl class="gr-stats db-sum-stats">
+        <div><dt>ค่างวดรวมต่อเดือน</dt><dd id="s-monthly">–</dd></div>
+        <div><dt id="s-year-label">จ่ายปีนี้</dt><dd id="s-year">–</dd><dd class="sub muted" id="s-year-sub"></dd></div>
+        <div><dt>เดือนนี้</dt><dd id="s-month">–</dd><dd class="sub muted" id="s-month-sub"></dd></div>
+      </dl>
+    </section>
+
+    <!-- one card per debt -->
+    <section class="db-list" id="db-list-wrap" aria-labelledby="list-title" hidden>
+      <div class="db-list-head">
+        <h2 id="list-title">รายการหนี้</h2>
+        <button class="inv-cancel inv-pill" id="db-add" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>รายการหนี้
+        </button>
+      </div>
+      <ul class="db-loans" id="db-loans"></ul>
+    </section>
+
+    <!-- the selected debt: payments, interest, effect of extra payments -->
+    <section class="board inv-card db-detail" id="db-detail" aria-labelledby="d-name" hidden>
+      <div class="db-detail-head">
+        <div class="db-detail-title">
+          <span class="db-ico" id="d-ico"></span>
+          <div>
+            <h2 id="d-name">–</h2>
+            <p class="muted small" id="d-meta"></p>
+            <ol class="db-rate-line" id="d-rates" aria-label="ดอกเบี้ยแต่ละช่วง" hidden></ol>
+          </div>
+        </div>
+        <div class="gr-goal-acts">
+          <button class="inv-cancel inv-pill" id="d-edit" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>แก้ไข
+          </button>
+          <button class="btn-primary db-pay-btn" id="d-pay" type="button">บันทึกการจ่าย</button>
+        </div>
+      </div>
+
+      <dl class="gr-stats" id="d-stats">
+        <div><dt id="ds-left-label">เงินต้นคงเหลือ</dt><dd id="ds-left">–</dd><dd class="sub muted" id="ds-left-sub"></dd></div>
+        <div><dt>จ่ายไปแล้ว</dt><dd id="ds-paid">–</dd><dd class="sub muted" id="ds-paid-sub"></dd></div>
+        <div><dt>ยอดโปะ</dt><dd id="ds-extra">–</dd><dd class="sub muted" id="ds-extra-sub"></dd></div>
+        <div><dt>ปิดหนี้ได้ประมาณ</dt><dd id="ds-end">–</dd><dd class="sub muted" id="ds-end-sub"></dd></div>
+      </dl>
+
+      <div class="db-detail-body">
+        <div class="db-chart-col">
+          <div class="gr-chart-head">
+            <h3>ยอดคงเหลือ</h3>
+            <ul class="gr-legend" id="d-legend"></ul>
+          </div>
+          <div class="gr-chart" id="d-chart"></div>
+        </div>
+        <div class="db-side">
+          <p class="db-effect" id="d-effect" hidden></p>
+          <div class="db-whatif" id="d-whatif">
+            <label for="wi-amount"><b>ลองคำนวณ: ถ้าโปะเพิ่ม</b> <small class="muted">ไม่บันทึก</small></label>
+            <div class="inv-seg db-wi-mode" role="radiogroup" aria-label="โปะแบบไหน">
+              <label><input type="radio" name="wi_mode" value="once" checked /><span>ครั้งเดียว</span></label>
+              <label><input type="radio" name="wi_mode" value="month" /><span>ทุกเดือน</span></label>
+              <label><input type="radio" name="wi_mode" value="year" /><span>ทุกปี</span></label>
+            </div>
+            <span class="inv-money"><i class="d-cur" aria-hidden="true">฿</i><input id="wi-amount" data-money type="number" inputmode="decimal" min="0" step="any" placeholder="เช่น 100000" /></span>
+            <p class="db-whatif-out" id="wi-out"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="db-pays">
+        <div class="db-pays-head">
+          <h3>ประวัติการจ่าย</h3>
+          <div class="inv-years" id="d-years" role="tablist" aria-label="เลือกปี"></div>
+        </div>
+        <div class="db-table-wrap">
+          <table class="db-table">
+            <thead>
+              <tr><th scope="col">วันที่</th><th scope="col">ยอดจ่าย</th><th scope="col" class="db-int-col">ดอกเบี้ย</th><th scope="col" class="db-int-col">เงินต้น</th><th scope="col">คงเหลือ</th><th scope="col"><span class="sr-only">จัดการ</span></th></tr>
+            </thead>
+            <tbody id="d-rows"></tbody>
+          </table>
+        </div>
+        <p class="muted small" id="d-norows" hidden>ยังไม่มีการจ่าย กด "บันทึกการจ่าย" เพื่อเพิ่มงวดแรก</p>
+      </div>
+    </section>
+
+    <!-- add / edit a debt -->
+    <dialog class="inv-sheet" id="l-dialog" aria-labelledby="l-title">
+      <div class="inv-sheet-head">
+        <h2 id="l-title">เพิ่มรายการหนี้</h2>
+        <button class="inv-act inv-close" id="l-close" type="button" aria-label="ปิด">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <form id="loan-form" class="inv-form" novalidate>
+        <div class="inv-seg db-kind-seg" role="radiogroup" aria-label="ประเภท">
+          <label><input type="radio" name="type" value="house" checked /><span>บ้าน</span></label>
+          <label><input type="radio" name="type" value="insurance" /><span>ประกันบ้าน</span></label>
+          <label><input type="radio" name="type" value="car" /><span>รถ</span></label>
+          <label><input type="radio" name="type" value="other" /><span>อื่นๆ</span></label>
+        </div>
+        <label class="inv-field inv-wide">
+          <span>ชื่อรายการ</span>
+          <input name="name" maxlength="40" required placeholder="เช่น บ้านลาดพร้าว, Honda City" />
+        </label>
+        <label class="inv-field inv-wide">
+          <span>วิธีคิดดอกเบี้ย</span>
+          <select name="method">
+            <option value="reducing">ลดต้นลดดอก (สินเชื่อบ้าน)</option>
+            <option value="flat">ดอกเบี้ยคงที่ รวมในค่างวดแล้ว (เช่าซื้อรถ)</option>
+            <option value="none">ไม่มีดอกเบี้ย (ผ่อน 0%, ประกัน)</option>
+          </select>
+        </label>
+        <label class="inv-field">
+          <span>ค่างวดต่อเดือน</span>
+          <span class="inv-money"><i class="d-cur" aria-hidden="true">฿</i><input name="installment" data-money type="number" inputmode="decimal" min="0" step="any" placeholder="0" /></span>
+        </label>
+        <label class="inv-field l-terms">
+          <span>จำนวนงวดที่เหลือ</span>
+          <input name="terms" type="number" inputmode="numeric" min="1" max="600" step="1" placeholder="เช่น 48" />
+        </label>
+        <fieldset class="inv-wide l-rate db-rate">
+          <legend>ดอกเบี้ย</legend>
+          <div class="inv-seg db-rate-mode" role="radiogroup" aria-label="รูปแบบดอกเบี้ย">
+            <label><input type="radio" name="rate_mode" value="single" /><span>อัตราเดียวตลอด</span></label>
+            <label><input type="radio" name="rate_mode" value="plan" /><span>แบ่งเป็นช่วงปี (คงที่ / อิง MLR)</span></label>
+          </div>
+          <label class="inv-field l-rate-single">
+            <span>ดอกเบี้ย (% ต่อปี)</span>
+            <input name="rate" type="number" inputmode="decimal" min="0" max="40" step="any" placeholder="เช่น 3.5" />
+          </label>
+          <div class="l-plan" hidden>
+            <div class="db-plan-top">
+              <label class="inv-field">
+                <span>วันเริ่มสัญญากู้</span>
+                <input name="plan_from" type="date" />
+                <small class="muted">ปีที่ 1 เริ่มนับจากวันที่ในช่องนี้</small>
+              </label>
+              <label class="inv-field">
+                <span>ธนาคารที่กู้</span>
+                <select name="plan_bank"><option value="">กำลังโหลดรายชื่อธนาคาร…</option></select>
+                <small class="muted" id="l-mlr-now"></small>
+              </label>
+            </div>
+            <ol class="db-periods" id="l-periods" aria-label="ดอกเบี้ยแต่ละช่วง"></ol>
+            <button class="inv-cancel inv-pill db-add-period" id="l-add-period" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>เพิ่มช่วง
+            </button>
+            <p class="muted small db-plan-note" id="l-plan-note"></p>
+          </div>
+        </fieldset>
+        <label class="inv-field inv-wide">
+          <span id="l-balance-label">เงินต้นคงเหลือ ณ วันเริ่มบันทึก</span>
+          <span class="inv-money"><i class="d-cur" aria-hidden="true">฿</i><input name="balance" data-money type="number" inputmode="decimal" min="0" step="any" required placeholder="0" /></span>
+          <small class="muted" id="l-balance-hint"></small>
+        </label>
+        <label class="inv-field">
+          <span>วันเริ่มบันทึก</span>
+          <input name="start" type="date" required />
+        </label>
+        <label class="inv-field">
+          <span>ครบกำหนดจ่ายทุกวันที่</span>
+          <select name="due">
+            <option value="">ไม่ระบุ</option>
+          </select>
+        </label>
+        <p class="inv-total inv-wide" id="l-preview"></p>
+        <p class="inv-error inv-wide" id="l-error" role="alert" hidden></p>
+        <div class="inv-sheet-actions inv-wide">
+          <button class="inv-cancel" type="button" id="l-delete" hidden>ลบรายการ</button>
+          <button class="btn-primary" type="submit" id="l-submit">บันทึก</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- record a payment -->
+    <dialog class="inv-sheet" id="p-dialog" aria-labelledby="p-title">
+      <div class="inv-sheet-head">
+        <h2 id="p-title">บันทึกการจ่าย</h2>
+        <button class="inv-act inv-close" id="p-close" type="button" aria-label="ปิด">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <form id="pay-form" class="inv-form" novalidate>
+        <div class="inv-seg" role="radiogroup" aria-label="ชนิดการจ่าย">
+          <label><input type="radio" name="kind" value="regular" checked /><span>ค่างวดปกติ</span></label>
+          <label><input type="radio" name="kind" value="extra" /><span>โปะ (จ่ายเพิ่ม)</span></label>
+        </div>
+        <label class="inv-field inv-wide">
+          <span>รายการหนี้</span>
+          <select name="loan" id="p-loan" required></select>
+        </label>
+        <label class="inv-field">
+          <span>วันที่จ่าย</span>
+          <input name="date" type="date" required />
+        </label>
+        <label class="inv-field">
+          <span>ยอดที่จ่าย</span>
+          <span class="inv-money"><i class="d-cur" aria-hidden="true">฿</i><input name="amount" data-money type="number" inputmode="decimal" min="0" step="any" required placeholder="0" /></span>
+        </label>
+        <label class="inv-field inv-wide">
+          <span>หมายเหตุ <small class="muted">(ถ้ามี)</small></span>
+          <input name="note" maxlength="60" placeholder="เช่น โบนัสปลายปี" />
+        </label>
+        <p class="inv-total inv-wide" id="p-preview"></p>
+        <p class="inv-error inv-wide" id="p-error" role="alert" hidden></p>
+        <div class="inv-sheet-actions inv-wide">
+          <button class="inv-cancel" type="button" id="p-delete" hidden>ลบรายการ</button>
+          <button class="btn-primary" type="submit" id="p-submit">บันทึก</button>
+        </div>
+      </form>
+    </dialog>
+    <p class="inv-toast" id="inv-toast" role="status" hidden></p>
+  </main>
+
+  <nav class="qa" id="qa" aria-label="ไปยังหน้า">
+    <div class="qa-menu" id="qa-menu" hidden>
+      <a class="qa-item" href="../">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9h16M4 14h16M10 9v11" /></svg>
+        </span>
+        <span class="qa-text"><b>กระดานหุ้น</b><small>ราคาหุ้นสด และรายการที่ติดตาม</small></span>
+      </a>
+      <a class="qa-item" href="../invest/">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 19h16M6 16V11M11 16V7M16 16v-5M20 5l-4 3-3-2-5 4" /></svg>
+        </span>
+        <span class="qa-text"><b>การลงทุน</b><small>บันทึกซื้อ-ขาย และติดตามพอร์ต</small></span>
+      </a>
+      <a class="qa-item" href="../growth/">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /><path d="M12 2v3M22 12h-3" /></svg>
+        </span>
+        <span class="qa-text"><b>ติดตามการเติบโต</b><small>เป้าหมาย และกราฟการเติบโตของพอร์ต</small></span>
+      </a>
+      <a class="qa-item" href="./" aria-current="page">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6M6 10v10h12V10M10 20v-5h4v5" /></svg>
+        </span>
+        <span class="qa-text"><b>หนี้และค่างวด</b><small>บ้าน ประกัน รถ ยอดคงเหลือ</small></span>
+      </a>
+    </div>
+    <button class="qa-btn" id="qa-btn" type="button" aria-expanded="false" aria-controls="qa-menu" aria-label="เปิดเมนู">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    </button>
+  </nav>
+
+  <script src="../shared/config.js"></script>
+  <script src="../shared/market.js"></script>
+  <script src="../shared/money-input.js"></script>
+  <script src="debts.js"></script>
+  <script src="../shared/quick-menu.js"></script>
+</body>
+</html>

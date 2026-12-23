@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#e9edf3" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0e131a" media="(prefers-color-scheme: dark)" />
+  <meta name="color-scheme" content="light dark" />
+  <script src="../shared/theme.js"></script>
+  <title>ติดตามการเติบโต</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared/base.css" />
+  <link rel="stylesheet" href="growth.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='12' stroke='%232f46c9' stroke-width='4' fill='none'/><circle cx='16' cy='16' r='4' fill='%232f46c9'/></svg>" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24 L11 14 L17 19 L29 6" /></svg>
+      <h1>ติดตามการเติบโต</h1>
+    </div>
+    <div class="status"><span class="muted small" id="gr-updated"></span></div>
+  </header>
+
+  <main class="inv gr">
+    <p class="inv-error" id="gr-error" role="alert" hidden></p>
+
+    <!-- goal: how far along, and when it will be reached -->
+    <section class="board inv-card gr-goal" id="goal-card" aria-labelledby="goal-name">
+      <div class="gr-goal-top">
+        <h2 class="gr-goal-name" id="goal-name">เป้าหมาย</h2>
+        <div class="gr-goals" id="goal-tabs" role="tablist" aria-label="เลือกเป้าหมาย"></div>
+        <div class="gr-goal-acts">
+          <button class="inv-cancel inv-pill" id="goal-edit" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg>แก้ไข
+          </button>
+          <button class="inv-cancel inv-pill" id="goal-add" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>เป้าหมาย
+          </button>
+        </div>
+      </div>
+
+      <div class="gr-goal-empty" id="goal-empty" hidden>
+        <h2>ตั้งเป้าหมายแรก</h2>
+        <p class="muted">เช่น เงินเกษียณ 2 ล้านบาท ระบบจะใช้มูลค่าพอร์ตจากหน้าการลงทุน มาบอกว่าตอนนี้ไปถึงไหนแล้ว และจะถึงเป้าเมื่อไร</p>
+        <button class="btn-primary" id="goal-first" type="button">ตั้งเป้าหมาย</button>
+      </div>
+
+      <div class="gr-goal-body" id="goal-body" hidden>
+        <div class="gr-progress">
+          <p class="gr-amounts"><b id="goal-now">–</b> <span class="muted">จาก <span id="goal-target">–</span></span></p>
+          <div class="gr-bar" role="progressbar" id="goal-bar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="goal-name">
+            <i id="goal-fill"></i>
+            <span class="tick" style="left:25%"></span><span class="tick" style="left:50%"></span><span class="tick" style="left:75%"></span>
+          </div>
+          <div class="gr-bar-legend"><b id="goal-pct">0%</b><span class="muted" id="goal-left"></span></div>
+          <p class="gr-goal-loose" id="goal-loose" hidden></p>
+          <ul class="gr-answers" id="goal-answers"></ul>
+          <div class="gr-whatif" id="goal-whatif" hidden>
+            <p>ถ้าลงทุนเพิ่มทุกเดือน จะถึงเป้าเร็วขึ้น <small class="muted">ตั้งเงินต่อเดือนได้ที่ปุ่มแก้ไข</small></p>
+            <div class="gr-whatif-opts" id="whatif-opts"></div>
+          </div>
+          <p class="muted small gr-assume" id="goal-assume"></p>
+        </div>
+        <div class="gr-proj">
+          <div class="gr-chart-head">
+            <h3>คาดการณ์ถึงเป้าหมาย</h3>
+            <ul class="gr-legend" id="proj-legend"></ul>
+          </div>
+          <div class="gr-chart" id="proj-chart"></div>
+          <ol class="gr-miles" id="goal-miles" aria-label="หลักไมล์"></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- history: what the portfolio was worth, against what it cost -->
+    <section class="board inv-card gr-hist" aria-labelledby="hist-title">
+      <div class="gr-hist-head">
+        <div>
+          <h2 id="hist-title">การเติบโตของพอร์ต</h2>
+          <p class="muted small" id="hist-sub">มูลค่าพอร์ตเทียบกับต้นทุน</p>
+        </div>
+        <div class="gr-range" role="tablist" aria-label="ช่วงเวลา">
+          <button type="button" role="tab" data-range="3m" aria-selected="false">3 เดือน</button>
+          <button type="button" role="tab" data-range="1y" aria-selected="true">1 ปี</button>
+          <button type="button" role="tab" data-range="all" aria-selected="false">ทั้งหมด</button>
+        </div>
+      </div>
+      <dl class="gr-stats" id="gr-stats">
+        <div><dt>มูลค่าพอร์ต</dt><dd id="s-value">–</dd></div>
+        <div><dt>ต้นทุนของหุ้นที่ถือ</dt><dd id="s-cost">–</dd></div>
+        <div><dt>กำไรทั้งหมด</dt><dd id="s-gain">–</dd><dd class="sub muted" id="s-gain-sub"></dd></div>
+        <div><dt id="s-change-label">เปลี่ยนแปลง 1 ปี</dt><dd id="s-change">–</dd><dd class="sub muted" id="s-change-sub"></dd></div>
+      </dl>
+      <div class="gr-chart-head">
+        <ul class="gr-legend" id="hist-legend"></ul>
+      </div>
+      <div class="gr-chart gr-chart-tall" id="hist-chart"><p class="muted small gr-loading">กำลังโหลดราคาย้อนหลัง…</p></div>
+      <p class="muted small gr-note" id="hist-note"></p>
+    </section>
+
+    <dialog class="inv-sheet" id="g-dialog" aria-labelledby="g-title">
+      <div class="inv-sheet-head">
+        <h2 id="g-title">ตั้งเป้าหมาย</h2>
+        <button class="inv-act inv-close" id="g-close" type="button" aria-label="ปิด">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <form id="goal-form" class="inv-form" novalidate>
+        <label class="inv-field inv-wide">
+          <span>ชื่อเป้าหมาย</span>
+          <input name="name" maxlength="40" required placeholder="เช่น เกษียณ, ซื้อบ้าน" />
+        </label>
+        <label class="inv-field inv-wide">
+          <span>จำนวนเงินเป้าหมาย (บาท)</span>
+          <span class="inv-money"><i class="d-cur" aria-hidden="true">฿</i><input name="target" data-money type="number" inputmode="decimal" min="1" step="any" required placeholder="2000000" /></span>
+        </label>
+        <label class="inv-field">
+          <span>ภายในปี (พ.ศ.)</span>
+          <span class="g-year-wrap"><input name="year" type="number" inputmode="numeric" min="1" max="2700" step="1" placeholder="2590" aria-describedby="g-year-left" /><i id="g-year-left" class="g-year-left"></i></span>
+        </label>
+        <label class="inv-field">
+          <span>ผลตอบแทนที่คาด (% ต่อปี)</span>
+          <input name="rate" type="number" inputmode="decimal" min="0" max="30" step="any" placeholder="6" />
+        </label>
+        <label class="inv-field inv-wide">
+          <span>ลงทุนเพิ่มต่อเดือน (บาท) <small class="muted">เว้นว่าง = ใช้ค่าเฉลี่ย 12 เดือนล่าสุด</small></span>
+          <span class="inv-money"><i class="d-cur" aria-hidden="true">฿</i><input name="monthly" data-money type="number" inputmode="decimal" min="0" step="any" id="g-monthly" /></span>
+        </label>
+        <p class="inv-total inv-wide" id="g-preview"></p>
+        <p class="inv-error inv-wide" id="g-error" role="alert" hidden></p>
+        <div class="inv-sheet-actions inv-wide">
+          <button class="inv-cancel" type="button" id="g-delete" hidden>ลบเป้าหมาย</button>
+          <button class="btn-primary" type="submit" id="g-submit">บันทึกเป้าหมาย</button>
+        </div>
+      </form>
+    </dialog>
+    <p class="inv-toast" id="inv-toast" role="status" hidden></p>
+  </main>
+
+  <nav class="qa" id="qa" aria-label="ไปยังหน้า">
+    <div class="qa-menu" id="qa-menu" hidden>
+      <a class="qa-item" href="../">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9h16M4 14h16M10 9v11" /></svg>
+        </span>
+        <span class="qa-text"><b>กระดานหุ้น</b><small>ราคาหุ้นสด และรายการที่ติดตาม</small></span>
+      </a>
+      <a class="qa-item" href="../invest/">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 19h16M6 16V11M11 16V7M16 16v-5M20 5l-4 3-3-2-5 4" /></svg>
+        </span>
+        <span class="qa-text"><b>การลงทุน</b><small>บันทึกซื้อ-ขาย และติดตามพอร์ต</small></span>
+      </a>
+      <a class="qa-item" href="./" aria-current="page">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /><path d="M12 2v3M22 12h-3" /></svg>
+        </span>
+        <span class="qa-text"><b>ติดตามการเติบโต</b><small>เป้าหมาย และกราฟการเติบโตของพอร์ต</small></span>
+      </a>
+      <a class="qa-item" href="../debts/">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6M6 10v10h12V10M10 20v-5h4v5" /></svg>
+        </span>
+        <span class="qa-text"><b>หนี้และค่างวด</b><small>บ้าน ประกัน รถ ยอดคงเหลือ</small></span>
+      </a>
+    </div>
+    <button class="qa-btn" id="qa-btn" type="button" aria-expanded="false" aria-controls="qa-menu" aria-label="เปิดเมนู">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    </button>
+  </nav>
+
+  <script src="../shared/config.js"></script>
+  <script src="../shared/market.js"></script>
+  <script src="../shared/money-input.js"></script>
+  <script src="growth.js"></script>
+  <script src="../shared/quick-menu.js"></script>
+</body>
+</html>

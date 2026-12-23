@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#e9edf3" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0e131a" media="(prefers-color-scheme: dark)" />
+  <meta name="color-scheme" content="light dark" />
+  <script src="../shared/theme.js"></script>
+  <title>การลงทุนของฉัน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared/base.css" />
+  <link rel="stylesheet" href="invest.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M3 24 L11 14 L17 19 L29 6' stroke='%230b8457' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24 L11 14 L17 19 L29 6" /></svg>
+      <h1>การลงทุนของฉัน</h1>
+    </div>
+    <div class="status">
+      
+    </div>
+  </header>
+
+  <main class="inv">
+    <!-- locked: ask for the database password -->
+    <section class="board inv-gate" id="gate" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+      <h2>ใส่รหัสผ่านฐานข้อมูล</h2>
+      <p class="muted small">รหัสเดียวกับที่ตั้งไว้ใน Apps Script (APP_KEY) ใส่ครั้งเดียวต่อเครื่อง</p>
+      <form id="gate-form" class="inv-gate-form" autocomplete="on">
+        <input type="text" name="username" value="stock-board" autocomplete="username" hidden />
+        <label class="sr-only" for="gate-key">รหัสผ่าน</label>
+        <input id="gate-key" type="password" autocomplete="current-password" required placeholder="รหัสผ่าน" />
+        <label class="inv-check"><input type="checkbox" id="gate-remember" checked /> จำไว้บนเครื่องนี้</label>
+        <button class="btn-primary" type="submit" id="gate-btn">เข้าสู่หน้าการลงทุน</button>
+        <p class="inv-error" id="gate-error" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <!-- unlocked -->
+    <div id="app" hidden>
+      <section class="inv-remind" id="remind" aria-label="แจ้งเตือนปันผล" hidden>
+        <ul id="remind-list"></ul>
+      </section>
+
+      <nav class="inv-ports" id="ports" role="tablist" aria-label="เลือกพอร์ต" hidden></nav>
+
+      <section class="board inv-summary" aria-label="สรุปพอร์ต">
+        <div class="inv-sum-main">
+          <span class="inv-hero-label">มูลค่าพอร์ตตอนนี้ <span class="inv-port-label" id="k-port"></span> <span class="inv-live" id="k-live" aria-live="off"></span></span>
+          <b class="inv-hero-value" id="k-value">–</b>
+          <span class="inv-hero-day" id="k-day"></span>
+          <dl class="inv-stats">
+            <div><dt>เงินลงทุน</dt><dd id="k-cost">–</dd><dd class="sub muted" id="k-count"></dd></div>
+            <div><dt>กำไร/ขาดทุนปัจจุบัน <span class="inv-live-tag">สด</span></dt><dd id="k-pl">–</dd><dd class="sub" id="k-plpct"></dd></div>
+            <div><dt>กำไร/ขาดทุน ขายแล้ว</dt><dd id="k-realized">–</dd><dd class="sub muted">จากหุ้นที่ขายไปแล้ว</dd></div>
+            <div><dt>เงินปันผลที่ได้รับ <small class="muted">(ก่อนภาษี)</small></dt><dd id="k-div">–</dd><dd class="sub muted" id="k-div-sub"></dd></div>
+          </dl>
+        </div>
+        <div class="inv-sum-alloc">
+          <div class="inv-card-head"><h2 id="alloc-title">สัดส่วนพอร์ต</h2><small class="muted" id="alloc-basis"></small></div>
+          <div class="inv-hero-split" id="k-split"></div>
+          <ul class="inv-bars" id="alloc" aria-labelledby="alloc-title"></ul>
+        </div>
+      </section>
+
+      <section class="board inv-card inv-div" id="div-card" aria-labelledby="div-title">
+        <div class="inv-div-head">
+          <h2 id="div-title">ปันผล</h2>
+          <div class="inv-div-tools">
+            <button class="inv-cancel inv-pill" id="d-open-cal" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>บันทึกวัน XD
+            </button>
+            <button class="inv-cancel inv-pill" id="d-open-rec" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>บันทึกปันผลที่ได้รับ
+            </button>
+          </div>
+        </div>
+        <div class="inv-div-cols">
+          <div class="inv-div-col">
+            <h3>วัน XD และวันจ่ายที่จะถึง</h3>
+            <ul class="inv-cal" id="cal-list"></ul>
+            <p class="muted small inv-div-empty" id="cal-empty">ยังไม่มีวัน XD ที่จะถึง บันทึกไว้แล้วระบบจะเตือนก่อนถึงวัน</p>
+          </div>
+          <div class="inv-div-col">
+            <h3>ได้รับแล้ว <span class="muted inv-rec-sum" id="rec-sum"></span></h3>
+            <div class="inv-years" id="rec-years" role="tablist" aria-label="เลือกปี" hidden></div>
+            <ul class="inv-recs" id="rec-list"></ul>
+            <p class="muted small inv-div-empty" id="rec-empty">ยังไม่มีรายการ บันทึกเมื่อเงินปันผลเข้าบัญชี</p>
+          </div>
+        </div>
+        <p class="inv-error" id="div-error" role="alert" hidden></p>
+      </section>
+
+      <section class="board inv-card inv-yield" id="yield-card" aria-labelledby="yield-title">
+        <div class="inv-yield-head">
+          <div>
+            <h2 id="yield-title">ปันผลต่อปีเทียบเป้าหมาย</h2>
+            <p class="inv-yield-verdict" id="yield-verdict"></p>
+          </div>
+          <form class="inv-yield-target" id="yield-form" novalidate>
+            <label for="yield-target">เป้าหมาย</label>
+            <span class="inv-yield-input"><input id="yield-target" name="target" type="text" inputmode="decimal" autocomplete="off" placeholder="เช่น 6" /><span aria-hidden="true">% ต่อปี</span></span>
+            <button class="inv-cancel inv-pill" id="yield-save" type="submit" hidden>บันทึก</button>
+          </form>
+        </div>
+        <div class="gr-chart inv-yield-chart" id="yield-chart"></div>
+        <p class="muted small inv-yield-note">ปันผลก่อนภาษีที่ได้ในปีนั้น ÷ ต้นทุนเฉลี่ยของหุ้นที่ถือระหว่างปี · ปีนี้แท่งเต็มคือที่ได้แล้ว เส้นประคือที่คาดว่าจะได้ทั้งปีจากปันผล 12 เดือนล่าสุด</p>
+        <p class="inv-error" id="yield-error" role="alert" hidden></p>
+      </section>
+
+      <section class="board inv-card inv-auto" id="auto-card" aria-labelledby="auto-title" hidden>
+        <div class="inv-auto-sum">
+          <div class="inv-card-head"><h2 id="auto-title">ขายคืนอัตโนมัติ</h2></div>
+          <p class="muted small inv-auto-hint">เงินที่กองทุนขายคืนหน่วยลงทุนให้อัตโนมัติ บันทึกเองจากใบยืนยันหรือ SMS ของ บลจ.</p>
+          <span class="inv-auto-label" id="auto-year-label">ปีนี้ได้รับ</span>
+          <b class="inv-auto-value" id="auto-year">฿0.00</b>
+          <span class="muted small" id="auto-meta"></span>
+          <button class="inv-cancel inv-auto-add" id="auto-add" type="button">บันทึกขายคืนอัตโนมัติ</button>
+        </div>
+        <div class="inv-auto-months">
+          <ol class="inv-months" id="auto-months" aria-label="ยอดขายคืนอัตโนมัติรายเดือน ปีนี้"></ol>
+        </div>
+      </section>
+
+      <section class="board inv-card inv-data" aria-label="ข้อมูลหุ้น">
+          <div class="inv-tabs-head">
+            <div class="inv-tabs" role="tablist" aria-label="เลือกข้อมูลที่จะดู">
+              <button type="button" role="tab" id="tab-holdings" aria-controls="panel-holdings" aria-selected="true">หุ้นที่ถืออยู่ <span class="cnt" id="cnt-holdings"></span></button>
+              <button type="button" role="tab" id="tab-trades" aria-controls="panel-trades" aria-selected="false" tabindex="-1">รายการซื้อขาย <span class="cnt" id="cnt-trades"></span></button>
+            </div>
+            <div class="inv-tools">
+              <button class="link-btn" id="inv-refresh" type="button">รีเฟรช</button>
+              <button class="btn-primary inv-add" id="f-open" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span class="inv-add-label">บันทึกรายการ</span>
+              </button>
+            </div>
+          </div>
+          <p class="inv-toast" id="inv-toast" role="status" hidden></p>
+          <div class="inv-panel" role="tabpanel" id="panel-holdings" aria-labelledby="tab-holdings">
+            <div class="inv-table-wrap">
+              <table class="inv-table">
+                <thead>
+                  <tr><th>หุ้น</th><th class="r">จำนวน</th><th class="r">ต้นทุนเฉลี่ย</th><th class="r">ราคาล่าสุด</th><th class="r">มูลค่า (บาท)</th><th class="r">กำไร/ขาดทุน</th></tr>
+                </thead>
+                <tbody id="holdings"></tbody>
+              </table>
+            </div>
+            <p class="muted small inv-empty-row" id="holdings-empty" hidden>ยังไม่มีหุ้นที่ถือ กดบันทึกรายการเพื่อเพิ่มการซื้อครั้งแรก</p>
+
+          </div>
+          <div class="inv-panel" role="tabpanel" id="panel-trades" aria-labelledby="tab-trades" hidden>
+            <form class="inv-filter" id="t-filter" role="search" aria-label="กรองรายการซื้อขาย" onsubmit="return false">
+              <label class="inv-filter-q">
+                <span class="sr-only">ค้นหา</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></svg>
+                <input type="search" name="q" placeholder="ค้นหาหุ้น หรือบันทึก" autocomplete="off" spellcheck="false" />
+              </label>
+              <label><span class="sr-only">ประเภท</span>
+                <select name="side"><option value="">ทุกประเภท</option><option value="BUY">ซื้อ</option><option value="SELL">ขาย</option><option value="AUTO">ขายคืนอัตโนมัติ</option></select>
+              </label>
+              <label><span class="sr-only">หุ้น</span>
+                <select name="symbol" id="t-symbol"><option value="">ทุกหุ้น</option></select>
+              </label>
+              <label><span class="sr-only">ช่วงเวลา</span>
+                <select name="period">
+                  <option value="">ทุกช่วงเวลา</option>
+                  <option value="30d">30 วันล่าสุด</option>
+                  <option value="3m">3 เดือนล่าสุด</option>
+                  <option value="ytd">ปีนี้</option>
+                  <option value="lastyear">ปีที่แล้ว</option>
+                </select>
+              </label>
+              <button type="reset" class="link-btn" id="t-clear" hidden>ล้างตัวกรอง</button>
+            </form>
+            <p class="inv-filter-sum muted small" id="t-sum" aria-live="polite"></p>
+            <ul class="inv-trades" id="trades"></ul>
+            <p class="muted small inv-empty-row" id="trades-empty" hidden>ยังไม่มีรายการ</p>
+            <p class="inv-error" id="trades-error" role="alert" hidden></p>
+          </div>
+        </section>
+        <dialog class="inv-sheet" id="f-dialog" aria-labelledby="f-title">
+          <div class="inv-sheet-head">
+            <h2 id="f-title">บันทึกการซื้อขาย</h2>
+            <span class="inv-edit-badge" id="f-edit-badge" hidden>กำลังแก้ไข</span>
+            <button class="inv-act inv-close" id="f-close" type="button" aria-label="ปิด">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+          </div>
+          <form id="trade-form" class="inv-form" novalidate>
+            <input type="hidden" name="asset" value="stock" />
+            <div class="inv-seg" role="radiogroup" aria-label="ประเภทรายการ">
+              <label><input type="radio" name="side" value="BUY" checked /><span>ซื้อ</span></label>
+              <label><input type="radio" name="side" value="SELL" /><span>ขาย</span></label>
+              <label id="f-auto-opt" hidden><input type="radio" name="side" value="AUTO" /><span>ขายคืนอัตโนมัติ</span></label>
+            </div>
+
+            <div class="inv-field inv-wide">
+              <label for="f-symbol">หุ้น</label>
+              <div class="inv-sym">
+                <input name="symbol" id="f-symbol" required autocomplete="off" spellcheck="false" placeholder="พิมพ์ชื่อหุ้นหรือกองทุน เช่น PTT, Apple, K-GINCOME"
+                       role="combobox" aria-autocomplete="list" aria-controls="f-sym-list" aria-expanded="false" />
+                <ul id="f-sym-list" class="search-results" role="listbox" aria-label="หุ้นที่ตรงกัน" hidden></ul>
+              </div>
+              <small class="muted" id="f-symbol-hint">หุ้นไทยลงท้ายด้วย .BK</small>
+            </div>
+
+            <label class="inv-field">
+              <span>วันที่</span>
+              <input name="date" type="date" required />
+            </label>
+            <label class="inv-field">
+              <span>สกุลเงิน</span>
+              <select name="currency">
+                <option value="THB">THB บาท</option>
+                <option value="USD">USD ดอลลาร์สหรัฐ</option>
+                <option value="JPY">JPY เยน</option>
+                <option value="HKD">HKD ดอลลาร์ฮ่องกง</option>
+                <option value="EUR">EUR ยูโร</option>
+                <option value="GBP">GBP ปอนด์</option>
+                <option value="SGD">SGD ดอลลาร์สิงคโปร์</option>
+                <option value="CNY">CNY หยวน</option>
+              </select>
+            </label>
+
+            <label class="inv-field">
+              <span id="f-qty-label">จำนวนหุ้น</span>
+              <input name="qty" data-money type="number" inputmode="decimal" min="0" step="any" required placeholder="0" />
+            </label>
+            <label class="inv-field">
+              <span id="f-price-label">ราคาต่อหุ้น</span>
+              <input name="price" data-money type="number" inputmode="decimal" min="0" step="any" required placeholder="0.00" />
+            </label>
+
+            <label class="inv-field">
+              <span>ค่าธรรมเนียมรวม</span>
+              <input name="fee" data-money type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" />
+            </label>
+            <label class="inv-field" id="f-fx-wrap" hidden>
+              <span>อัตราแลกเปลี่ยน (บาท)</span>
+              <input name="fx_thb" type="number" inputmode="decimal" min="0" step="any" placeholder="เช่น 34.10" />
+            </label>
+
+            <label class="inv-field inv-wide" id="f-goal-wrap" hidden>
+              <span>เข้าพอร์ต</span>
+              <select name="goal"></select>
+              <small class="muted">พอร์ตตามเป้าหมายในหน้าติดตามการเติบโต</small>
+            </label>
+
+            <label class="inv-field inv-wide">
+              <span>บันทึก <small class="muted">(ไม่บังคับ)</small></span>
+              <input name="note" maxlength="500" placeholder="เช่น เหตุผลที่ซื้อ" />
+            </label>
+
+            <p class="inv-total inv-wide" id="f-total">รวม –</p>
+            <p class="inv-error inv-wide" id="f-error" role="alert" hidden></p>
+            <div class="inv-sheet-actions inv-wide">
+              <button class="inv-cancel" type="button" id="f-cancel">ยกเลิก</button>
+              <button class="btn-primary" type="submit" id="f-submit">บันทึกรายการซื้อ</button>
+            </div>
+          </form>
+        </dialog>
+        <dialog class="inv-sheet" id="d-dialog" aria-labelledby="d-title">
+          <div class="inv-sheet-head">
+            <h2 id="d-title">บันทึกปันผล</h2>
+            <span class="inv-edit-badge" id="d-edit-badge" hidden>กำลังแก้ไข</span>
+            <button class="inv-act inv-close" id="d-close" type="button" aria-label="ปิด">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+          </div>
+          <form id="div-form" class="inv-form div-form" novalidate>
+            <input type="hidden" name="currency" value="THB" />
+            <div class="inv-seg" role="radiogroup" aria-label="ชนิดรายการ">
+              <label><input type="radio" name="kind" value="cal" checked /><span>วัน XD ที่จะถึง</span></label>
+              <label><input type="radio" name="kind" value="rec" /><span>ได้รับปันผลแล้ว</span></label>
+            </div>
+
+            <label class="inv-field inv-wide">
+              <span>หุ้น / กองทุน</span>
+              <select name="symbol" id="d-symbol" required></select>
+              <small class="muted" id="d-sym-hint"></small>
+            </label>
+
+            <label class="inv-field d-cal">
+              <span>วันขึ้น XD</span>
+              <input name="xd_date" type="date" />
+            </label>
+            <label class="inv-field d-cal">
+              <span>วันจ่ายปันผล <small class="muted">(ถ้ามี)</small></span>
+              <input name="pay_date" type="date" />
+            </label>
+            <label class="inv-field d-cal">
+              <span>ปันผลต่อหุ้น <small class="muted d-cur-name">(บาท)</small></span>
+              <span class="inv-money"><i class="d-cur" aria-hidden="true">฿</i><input name="per_share" data-money type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" /></span>
+            </label>
+            <label class="inv-field d-cal">
+              <span>เตือนล่วงหน้า</span>
+              <select name="remind_days">
+                <option value="1">1 วัน</option>
+                <option value="3" selected>3 วัน</option>
+                <option value="7">7 วัน</option>
+                <option value="14">14 วัน</option>
+              </select>
+            </label>
+
+            <label class="inv-field d-rec">
+              <span>วันที่ได้รับ</span>
+              <input name="date" type="date" />
+            </label>
+            <label class="inv-field d-rec">
+              <span>ปันผลรวม ก่อนภาษี <small class="muted d-cur-name">(บาท)</small></span>
+              <span class="inv-money"><i class="d-cur" aria-hidden="true">฿</i><input name="amount" data-money type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" /></span>
+            </label>
+            <label class="inv-field d-rec">
+              <span>ภาษีที่ถูกหัก <small class="muted d-cur-name">(บาท)</small></span>
+              <span class="inv-money"><i class="d-cur" aria-hidden="true">฿</i><input name="tax" data-money type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" /></span>
+            </label>
+            <label class="inv-field d-rec" id="d-fx-wrap" hidden>
+              <span id="d-fx-label">อัตราแลกเปลี่ยน (บาท)</span>
+              <input name="fx_thb" type="number" inputmode="decimal" min="0" step="any" placeholder="เช่น 34.10" />
+            </label>
+
+            <label class="inv-field inv-wide">
+              <span>บันทึก <small class="muted">(ไม่บังคับ)</small></span>
+              <input name="note" maxlength="500" placeholder="เช่น งวดครึ่งปีหลัง" />
+            </label>
+
+            <p class="inv-total inv-wide" id="d-total"></p>
+            <p class="inv-error inv-wide" id="d-error" role="alert" hidden></p>
+            <div class="inv-sheet-actions inv-wide">
+              <button class="inv-cancel" type="button" id="d-cancel">ยกเลิก</button>
+              <button class="btn-primary" type="submit" id="d-submit">บันทึก</button>
+            </div>
+          </form>
+        </dialog>
+      <p class="muted small inv-foot" id="inv-foot"></p>
+    </div>
+  </main>
+
+  <nav class="qa" id="qa" aria-label="ไปยังหน้า">
+    <div class="qa-menu" id="qa-menu" hidden>
+      <a class="qa-item" href="../">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9h16M4 14h16M10 9v11" /></svg>
+        </span>
+        <span class="qa-text"><b>กระดานหุ้น</b><small>ราคาหุ้นสด และรายการที่ติดตาม</small></span>
+      </a>
+      <a class="qa-item" href="./" aria-current="page">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 19h16M6 16V11M11 16V7M16 16v-5M20 5l-4 3-3-2-5 4" /></svg>
+        </span>
+        <span class="qa-text"><b>การลงทุน</b><small>บันทึกซื้อ-ขาย และติดตามพอร์ต</small></span>
+      </a>
+      <a class="qa-item" href="../growth/">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /><path d="M12 2v3M22 12h-3" /></svg>
+        </span>
+        <span class="qa-text"><b>ติดตามการเติบโต</b><small>เป้าหมาย และกราฟการเติบโตของพอร์ต</small></span>
+      </a>
+      <a class="qa-item" href="../debts/">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6M6 10v10h12V10M10 20v-5h4v5" /></svg>
+        </span>
+        <span class="qa-text"><b>หนี้และค่างวด</b><small>บ้าน ประกัน รถ ยอดคงเหลือ</small></span>
+      </a>
+    </div>
+    <button class="qa-btn" id="qa-btn" type="button" aria-expanded="false" aria-controls="qa-menu" aria-label="เปิดเมนู">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    </button>
+  </nav>
+
+  <script src="../shared/config.js"></script>
+  <script src="../shared/market.js"></script>
+  <script src="../shared/money-input.js"></script>
+  <script src="invest.js"></script>
+  <script src="../shared/quick-menu.js"></script>
+</body>
+</html>

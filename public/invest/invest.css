@@ -1,0 +1,293 @@
+/* Investment page (invest/): portfolios, holdings, trades, dividends, dividend yield chart. Loaded after shared/base.css. */
+
+/* grid/flex rules below must not override hidden */
+.inv-gate .btn-primary { background: var(--up); }
+.inv-gate { max-width: 420px; margin: 6vh auto 0; text-align: center; padding: 32px 24px 28px; display: grid; gap: 8px; justify-items: center; }
+.inv-gate > svg { width: 40px; height: 40px; fill: none; stroke: var(--up); stroke-width: 1.8; stroke-linecap: round; }
+.inv-gate p { margin: 0 0 8px; }
+.inv-gate-form { display: grid; gap: 12px; width: 100%; margin-top: 8px; }
+.inv-check { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 0.9rem; color: var(--muted); }
+.inv-card-head { display: flex; justify-content: space-between; align-items: center; }
+.inv-form.sell .btn-primary { background: var(--down); }
+.inv-form.buy .btn-primary { background: var(--up); }
+.inv-table-wrap { overflow-x: auto; margin-top: 8px; }
+.inv-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+.inv-table th { text-align: left; font-size: 0.76rem; font-weight: 500; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.inv-table td { padding: 10px 8px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
+.inv-table .r { text-align: right; }
+.inv-table td small { display: block; color: var(--muted); font-size: 0.75rem; }
+.inv-trades { list-style: none; margin: 0; padding: 0; }
+.inv-trades li { display: grid; grid-template-columns: auto 1fr auto auto; gap: 4px 12px; align-items: center; padding: 9px 4px; border-bottom: 1px solid var(--line-soft); font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+.inv-trades .tag { font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.inv-trades .tag.buy { background: var(--up-soft); color: var(--up); }
+.inv-trades .tag.sell { background: var(--down-soft); color: var(--down); }
+.inv-trades .tag.auto { background: var(--hover-accent); color: var(--accent); white-space: nowrap; }
+@media (max-width: 640px) {
+  .inv-trades .tag-long { display: none; }
+}
+.inv-trades .meta { color: var(--muted); font-size: 0.78rem; }
+.inv-empty-row { padding: 12px 4px; margin: 0; }
+.inv-foot { text-align: center; margin: 0; }
+.inv.busy { opacity: 0.7; pointer-events: none; }
+.inv-summary { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; }
+.inv .inv-summary { padding: 0; background: none; border-radius: 0; }
+.inv-sum-main, .inv-sum-alloc { padding: 22px 24px; min-width: 0; background: var(--panel); border-radius: var(--radius-lg); }
+.inv-sum-alloc { display: grid; align-content: start; gap: 10px; }
+.inv-hero-value { display: block; margin-top: 6px; font-size: clamp(2.1rem, 4.6vw, 3.1rem); font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.inv-hero-day { display: block; margin-top: 6px; font-size: 0.95rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--muted); }
+.inv-hero-day.up { color: var(--up); }
+.inv-hero-day.down { color: var(--down); }
+.inv-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin: 22px 0 0; padding-top: 18px; border-top: 1px solid var(--line-soft); }
+.inv-stats div { min-width: 0; }
+.inv-stats dt { font-size: 0.8rem; color: var(--muted); }
+.inv-stats dd { margin: 0; font-variant-numeric: tabular-nums; }
+.inv-stats dd:not(.sub) { font-size: 1.25rem; font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inv-stats dd.sub { font-size: 0.8rem; }
+.inv-stats .up { color: var(--up); }
+.inv-stats .down { color: var(--down); }
+.inv-stats dd#k-pl { width: fit-content; max-width: 100%; margin-left: -4px; padding: 0 4px; border-radius: 6px; transition: background 0.7s ease; }
+.inv-stats dt small { font-size: 0.72rem; }
+.inv-live-tag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--up-soft); color: var(--up); font-size: 0.68rem; font-weight: 600; vertical-align: 1px; }
+.inv-hero-split { display: grid; gap: 6px; }
+.inv-split-bar { height: 8px; border-radius: 4px; background: var(--flat); overflow: hidden; display: flex; }
+.inv-split-bar i { background: var(--accent); border-right: 2px solid var(--panel); }
+.inv-split-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.8rem; color: var(--muted); }
+.inv-split-legend .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 1px; }
+.sw.th { background: var(--accent); }
+.sw.fx { background: var(--flat); }
+.inv-card-head small { font-size: 0.75rem; }
+.inv-bars { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+.inv-bars li { display: grid; grid-template-columns: minmax(72px, 128px) minmax(0, 1fr) 70px; align-items: center; gap: 12px; padding: 5px 4px; border-radius: 8px; font-variant-numeric: tabular-nums; }
+.inv-bars li:hover { background: var(--hover); }
+.inv-bars li.empty { display: block; padding: 12px 4px; }
+.inv-bars .n { font-weight: 600; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inv-bars .track { position: relative; height: 10px; }
+.inv-bars .track i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--accent); border-radius: 0 4px 4px 0; }
+.inv-bars .v { text-align: right; display: grid; line-height: 1.2; }
+.inv-bars .v b { font-size: 0.88rem; }
+.inv-bars .v small { font-size: 0.72rem; color: var(--muted); }
+@media (max-width: 900px) {
+  .inv-summary { grid-template-columns: 1fr; gap: 12px; }
+}
+@media (min-width: 1500px) {
+  .inv-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .inv-sum-main, .inv-sum-alloc { padding: 18px 16px; }
+  .inv-stats { gap: 14px 16px; }
+  .inv-stats dd:not(.sub) { font-size: 1.05rem; }
+  .inv-bars li { grid-template-columns: minmax(64px, 96px) minmax(0, 1fr) 62px; gap: 8px; }
+}
+/* toolbar above the holdings / trades tabs */
+.inv-tabs { min-width: 0; }
+.inv-tools { display: flex; align-items: center; gap: 14px; flex: none; }
+.inv-add { display: inline-flex; align-items: center; gap: 6px; background: var(--up); padding: 6px 16px 6px 12px; min-height: 36px; }
+.inv-add svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.inv-add:hover { filter: brightness(1.08); }
+.inv-add:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.inv-table .c-value small { white-space: nowrap; }
+@media (max-width: 640px) {
+  .inv-add { width: 38px; height: 38px; min-height: 38px; padding: 0; justify-content: center; background: var(--up-soft); color: var(--up); }
+  .inv-add-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .inv-tools { gap: 10px; }
+}
+/* edit / delete trades */
+.inv-row-acts { display: flex; gap: 2px; }
+.inv-trades li.editing { background: var(--hover-accent); border-radius: 8px; box-shadow: inset 3px 0 0 var(--accent); }
+.inv-edit-badge { font-size: 0.75rem; font-weight: 600; color: var(--accent); background: var(--hover-accent); padding: 2px 10px; border-radius: 999px; }
+.inv-confirm { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--down); font-weight: 600; }
+.inv-confirm button { border: 0; border-radius: 8px; padding: 6px 12px; font: inherit; font-weight: 600; cursor: pointer; }
+.inv-confirm-yes { background: var(--down); color: #fff; }
+.inv-confirm-no { background: transparent; color: var(--ink); border: 1px solid var(--line) !important; }
+.inv-confirm button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.inv-trades li.confirming { background: var(--down-soft); border-radius: 8px; }
+@media (max-width: 640px) {
+  .inv-trades li.confirming { grid-template-columns: auto 1fr; }
+  .inv-trades li.confirming .inv-confirm { grid-column: 1 / -1; justify-content: flex-end; }
+}
+.inv-sym { position: relative; }
+.inv-sym .search-results { top: calc(100% + 4px); color: var(--ink); font-size: 0.95rem; max-height: min(320px, 50vh); }
+.inv-sym .search-results li { grid-template-columns: minmax(64px, auto) minmax(0, 1fr) auto; }
+.inv-sym .search-results li:hover { background: var(--hover-accent); }
+/* holdings / trades tabs */
+.inv-tabs-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); margin: -4px -4px 0; padding: 0 4px; }
+.inv-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.inv-tabs [role=tab] { position: relative; border: 0; background: transparent; font: inherit; font-size: 1rem; font-weight: 600; color: var(--muted); padding: 8px 12px 12px; cursor: pointer; white-space: nowrap; border-radius: 8px 8px 0 0; }
+.inv-tabs [role=tab]:hover { color: var(--ink); background: var(--hover); }
+.inv-tabs [role=tab][aria-selected=true] { color: var(--ink); }
+.inv-tabs [role=tab][aria-selected=true]::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--up); }
+.inv-tabs [role=tab]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.inv-tabs .cnt:not(:empty) { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--line-soft); color: var(--muted); font-size: 0.75rem; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+.inv-tabs [aria-selected=true] .cnt { background: var(--up-soft); color: var(--up); }
+.inv-panel { padding-top: 4px; }
+.inv-panel .inv-trades { margin-top: 4px; }
+/* trade filters */
+.inv-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 6px; }
+.inv-filter label { display: block; }
+.inv .inv-filter input[name], .inv .inv-filter select[name] { min-height: 38px; height: 38px; padding-top: 0; padding-bottom: 0; font-size: 0.88rem; }
+.inv-filter-q { position: relative; flex: 1 1 200px; min-width: 160px; }
+.inv-filter-q svg { position: absolute; left: 10px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.inv .inv-filter-q input[name=q] { width: 100%; padding-left: 32px; }
+.inv .inv-filter select[name] { width: auto; }
+.inv-filter-sum { margin: 0 0 4px; font-variant-numeric: tabular-nums; }
+.inv-filter-sum b { color: var(--ink); font-weight: 600; }
+@media (max-width: 640px) {
+  .inv-filter-q { flex-basis: 100%; }
+  .inv-filter label:not(.inv-filter-q) { flex: 1 1 0; min-width: 0; }
+  .inv .inv-filter select[name] { width: 100%; }
+  .inv-filter #t-clear { flex-basis: 100%; text-align: right; }
+}
+.inv-summary > * { min-width: 0; }
+.inv-tabs-head { margin: -4px 0 0; padding: 0; }
+.inv-table-wrap { overflow-x: auto; }
+@media (max-width: 640px) {
+  .inv-tabs [role=tab] { padding: 8px 8px 12px; font-size: 0.95rem; }
+  .inv-tabs { gap: 0; }
+  /* holdings: drop avg-cost and value columns, tighten cells so the table fits a phone */
+  .inv-table th:nth-child(3), .inv-table td:nth-child(3), .inv-table th:nth-child(5), .inv-table td:nth-child(5) { display: none; }
+  .inv-table { font-size: 0.8rem; }
+  .inv-table td:first-child { max-width: 84px; padding-left: 2px; }
+  .inv-table td:last-child, .inv-table th:last-child { padding-right: 2px; }
+  .inv-table td:first-child b, .inv-table td:first-child small { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .inv-table th, .inv-table td { padding-left: 4px; padding-right: 4px; }
+  .inv-trades li { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 2px 6px; }
+  .inv-trades li > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+  .inv-trades li > span:nth-child(2) .meta { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .inv-trades li > span:nth-child(3) { white-space: nowrap; }
+}
+@media (max-width: 380px) {
+  .inv-trades li { font-size: 0.85rem; }
+  .inv-tabs [role=tab] { padding: 8px 6px 12px; font-size: 0.86rem; }
+  .inv-tabs .cnt:not(:empty) { margin-left: 2px; padding: 0 5px; min-width: 18px; }
+  .inv-tabs-head .link-btn { font-size: 0.82rem; }
+  .inv-filter label:not(.inv-filter-q) { flex: 1 1 calc(50% - 4px); }
+}
+/* live price status + flash on change */
+.inv-hero-label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.inv-live { font-size: 0.75rem; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.inv-live:empty { display: none; }
+.inv-live::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--flat); }
+.inv-live.on::before { background: var(--up); box-shadow: 0 0 0 3px var(--up-soft); animation: inv-pulse 2s ease-in-out infinite; }
+.inv-live.err { color: var(--warn); }
+.inv-live.err::before { background: var(--warn); }
+@media (prefers-reduced-motion: reduce) {
+  .inv-live.on::before { animation: none; }
+}
+.inv-table td.live { transition: background 0.7s ease; }
+/* auto-redemption: this year's total on the left, one bar per month on the right */
+.inv .inv-auto { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 24px; align-items: stretch; padding: 22px 24px; }
+.inv-auto-sum { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.inv-auto-hint { margin: 2px 0 12px; }
+.inv-auto-label { font-size: 0.8rem; color: var(--muted); }
+.inv-auto-value { font-size: 1.7rem; font-weight: 700; line-height: 1.15; color: var(--accent); font-variant-numeric: tabular-nums; }
+.inv-auto-add { justify-self: start; margin-top: 12px; padding: 8px 16px; border-radius: 999px; font-size: 0.875rem; }
+.inv-auto-months { min-width: 0; display: flex; }
+.inv-months { list-style: none; margin: 0; padding: 0; flex: 1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; min-height: 150px; }
+.inv-months li { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; height: 100%; min-width: 0; }
+.inv-months .v { font-size: 0.66rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; min-height: 1.2em; }
+.inv-months .col { position: relative; width: 100%; max-width: 30px; height: 100%; min-height: 80px; border-bottom: 1px solid var(--line); }
+.inv-months .col i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent); border-radius: 4px 4px 0 0; }
+.inv-months .m { font-size: 0.7rem; color: var(--muted); margin-top: 4px; }
+.inv-months li.now .m { color: var(--ink); font-weight: 600; }
+.inv-months li.future .m { opacity: 0.5; }
+@media (max-width: 900px) {
+  .inv .inv-auto { grid-template-columns: 1fr; gap: 16px; }
+}
+@media (max-width: 640px) {
+  .inv .inv-auto { padding: 18px 16px; }
+  .inv-months { gap: 2px; min-height: 120px; }
+  .inv-months .v { display: none; }
+  .inv-months .m { font-size: 0.6rem; letter-spacing: -0.02em; }
+}
+/* reminders: shown above the summary only when an XD or pay date is close */
+.inv-remind ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.inv-remind li { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 12px 16px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); }
+.inv-remind li.xd { border-left-color: var(--warn); }
+.inv-remind li.got { border-left-color: var(--up); }
+.inv-remind .ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--hover-accent); color: var(--accent); }
+.inv-remind li.xd .ico { background: var(--warn-soft); color: var(--warn); }
+.inv-remind li.got .ico { background: var(--up-soft); color: var(--up); }
+.inv-remind svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.inv-remind .txt { display: grid; gap: 2px; min-width: 0; }
+.inv-remind .txt b { font-size: 0.95rem; }
+.inv-remind .txt small { color: var(--muted); font-size: 0.8rem; }
+/* dividend card: dates to come on the left, money received on the right */
+.inv .inv-div { padding: 22px 24px; display: grid; gap: 16px; }
+.inv-div-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.inv-div-head h2 { margin: 0; font-size: 1.05rem; }
+.inv-div-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.inv-div-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.inv-div-col { min-width: 0; }
+.inv-div-col h3 { margin: 0 0 8px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.inv-rec-sum { font-weight: 500; }
+.inv-div-empty { margin: 6px 0 0; }
+.inv-cal, .inv-recs { list-style: none; margin: 0; padding: 0; }
+.inv-cal li, .inv-recs li { display: grid; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.inv-cal li:first-child, .inv-recs li:first-child { border-top: 0; }
+.inv-cal li { grid-template-columns: 44px minmax(0, 1fr) auto; }
+.inv-cal li.past { opacity: 0.6; }
+.inv-cal-date { display: grid; justify-items: center; line-height: 1.1; padding: 6px 0; border-radius: 10px; background: var(--bg); }
+.inv-cal-date b { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.inv-cal-date small { font-size: 0.68rem; color: var(--muted); }
+.inv-cal li.soon .inv-cal-date { background: var(--warn-soft); color: var(--warn); }
+.inv-cal li.soon .inv-cal-date small { color: inherit; }
+.inv-cal-main { display: grid; gap: 1px; min-width: 0; }
+.inv-cal-main small { font-size: 0.78rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inv-cal-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.inv-chip { display: inline-block; white-space: nowrap; padding: 1px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; background: var(--bg); color: var(--muted); vertical-align: 1px; }
+.inv-cal li.soon .inv-chip { background: var(--warn-soft); color: var(--warn); }
+.inv-recs li { grid-template-columns: minmax(0, 1fr) auto auto; }
+.inv-rec-main { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inv-rec-main .meta { color: var(--muted); font-size: 0.8rem; }
+.inv-rec-amt { display: grid; justify-items: end; font-variant-numeric: tabular-nums; }
+.inv-rec-amt b { color: var(--up); }
+.inv-rec-amt small { font-size: 0.72rem; color: var(--muted); }
+.inv-div .inv-confirm { display: inline-flex; gap: 6px; align-items: center; font-size: 0.8rem; }
+@media (max-width: 900px) {
+  .inv-div-cols { grid-template-columns: 1fr; gap: 18px; }
+}
+@media (max-width: 640px) {
+  .inv .inv-div { padding: 18px 16px; }
+  .inv-div-tools { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .inv-div-tools .inv-pill { justify-content: center; padding: 8px 10px; font-size: 0.8rem; }
+  .inv-remind li { grid-template-columns: auto 1fr; padding: 12px; }
+  .inv-remind li .inv-pill { grid-column: 1 / -1; justify-self: start; }
+}
+/* ---------- dividend yield per year vs target (invest) ---------- */
+.inv-yield-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+.inv-yield-head h2 { margin: 0; font-size: 1.05rem; }
+.inv-yield-verdict { margin: 4px 0 0; font-size: 0.9rem; color: var(--muted); }
+.inv-yield-verdict b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.inv-yield-target { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.inv-yield-input { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 0 12px 0 4px; background: var(--bg); }
+.inv-yield-input:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--hover-accent); }
+#yield-target { width: 4.2em; min-height: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; color: inherit; font: inherit; font-weight: 600; text-align: right; padding: 7px 4px; outline: none; font-variant-numeric: tabular-nums; }
+.inv-yield-input span { white-space: nowrap; }
+.inv-yield-chart { min-height: 220px; }
+.inv-yield-chart .yb-hit { fill: transparent; cursor: pointer; }
+.inv-yield-chart .yb-bar { fill: var(--flat); opacity: 0.55; transition: opacity 0.15s; }
+.inv-yield-chart .yb.hit .yb-bar { fill: var(--up); opacity: 0.9; }
+.inv-yield-chart .yb.plain .yb-bar { fill: var(--accent); opacity: 0.8; }
+.inv-yield-chart .yb-est { fill: none; stroke: var(--flat); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.inv-yield-chart .yb.hit .yb-est { stroke: var(--up); }
+.inv-yield-chart .yb.on .yb-bar { opacity: 1; }
+.inv-yield-chart .yb-val { fill: var(--ink); font-weight: 600; font-size: 12px; }
+.inv-yield-chart .yt line { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.inv-yield-chart .yt text { fill: var(--warn); font-weight: 600; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
+.inv-yield-chart .gr-tip { top: 12px; transform: none; }
+#yield-target:focus-visible { outline: none; }
+.inv-yield-note { margin: 8px 0 0; }
+@media (max-width: 640px) {
+  .inv-yield-head { flex-direction: column; }
+}
+/* portfolio switcher (one portfolio per goal) */
+.inv-ports { display: flex; gap: 10px; overflow-x: auto; margin-bottom: 14px; padding-bottom: 2px; }
+.inv-ports[hidden] { display: none; }
+.inv-ports button { flex: 0 0 auto; display: grid; gap: 2px; min-width: 150px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.inv-ports button:hover { background: var(--hover); }
+.inv-ports button[aria-selected="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.inv-ports button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.inv-ports button.none .inv-port-name { color: var(--warn); }
+.inv-port-name { font-size: 1rem; font-weight: 700; white-space: nowrap; }
+.inv-port-sub { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.inv-port-label { color: var(--ink); font-weight: 600; }

@@ -1,0 +1,93 @@
+/* Growth page (growth/): goal cards, projection to the goal, portfolio history. Loaded after shared/base.css. */
+
+/* ==========================================================================
+   Growth page: goal progress + projection, and the portfolio's history
+   ========================================================================== */
+.gr .gr-goal { padding: 22px 24px; display: grid; gap: 16px; }
+.gr-goal-top { display: flex; gap: 10px 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.gr-goal-name { font-size: 1.15rem; }
+.gr-goals { display: flex; gap: 10px; flex-wrap: wrap; flex: 1 1 auto; }
+.gr-goals:empty { display: none; }
+.gr-goals button, .gr-range button { border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 0.85rem; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.gr-goals button:hover, .gr-range button:hover { background: var(--hover); }
+.gr-goals button[aria-selected="true"], .gr-range button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.gr-goal-empty { display: grid; gap: 8px; justify-items: start; padding: 8px 0 12px; max-width: 52ch; }
+.gr-goal-empty h2 { font-size: 1.3rem; }
+.gr-goal-empty p { margin: 0 0 6px; }
+.gr-goal-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 32px; align-items: stretch; }
+.gr-progress { display: grid; gap: 10px; min-width: 0; align-self: start; align-content: start; }
+.gr-bar .tick { position: absolute; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; background: var(--panel); opacity: 0.8; }
+.gr-answers { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.gr-answers li { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; background: var(--bg); }
+.gr-answers li b { font-size: 1rem; }
+.gr-answers li span { font-size: 0.85rem; color: var(--muted); }
+.gr-answers li.done b { color: var(--up); }
+.gr-assume { margin: 0; }
+.gr-proj { min-width: 0; }
+.gr-chart .mark line { stroke: var(--up); stroke-width: 1; stroke-dasharray: 2 3; }
+.gr-chart .mark text { font-weight: 600; font-size: 11.5px; }
+.gr .gr-hist { padding: 22px 24px; display: grid; gap: 14px; }
+.gr-hist-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px 16px; flex-wrap: wrap; }
+.gr-hist-head p { margin: 2px 0 0; }
+.gr-range { display: flex; gap: 6px; }
+.gr-stats .down { color: var(--down); }
+.gr-note { margin: 0; }
+.gr-note:empty { display: none; }
+@media (max-width: 900px) {
+  .gr-goal-body { grid-template-columns: 1fr; gap: 20px; }
+}
+@media (max-width: 640px) {
+  .gr .gr-goal, .gr .gr-hist { padding: 18px 16px; }
+  .gr-range { width: 100%; }
+  .gr-range button { flex: 1; }
+}
+/* milestones under the projection: 25 / 50 / 75 / 100 % with the month each is expected */
+.gr-proj { display: flex; flex-direction: column; }
+.gr-miles { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.gr-miles li { display: grid; gap: 1px; padding: 10px 12px; border-radius: 12px; background: var(--bg); min-width: 0; }
+.gr-miles .pct { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+.gr-miles b { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.gr-miles small { font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gr-miles li.done { background: var(--up-soft); }
+.gr-miles li.done .pct, .gr-miles li.done small { color: var(--up); }
+.gr-miles li:last-child b { color: var(--up); }
+@media (max-width: 640px) {
+  .gr-miles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* what-if amounts when no monthly saving is set */
+.gr-whatif { display: grid; gap: 8px; padding: 14px; border: 1px dashed var(--line); border-radius: 12px; }
+.gr-whatif p { margin: 0; font-weight: 600; font-size: 0.9rem; }
+.gr-whatif p small { font-weight: 400; margin-left: 4px; }
+.gr-whatif-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.gr-whatif-opt { min-width: 0; }
+.gr-whatif-opts span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+@media (max-width: 640px) {
+  .gr-whatif-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.gr-whatif-opt { display: grid; gap: 2px; justify-items: start; align-content: start; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.gr-whatif-opts b { font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gr-whatif-opts b small { font-size: 0.72rem; font-weight: 500; color: var(--muted); }
+.gr-whatif-opts span { font-size: 0.78rem; color: var(--muted); }
+.gr-whatif-opts em { font-style: normal; font-size: 0.72rem; font-weight: 600; color: var(--up); }
+.gr-whatif-opt.ontime { border-color: var(--up); }
+.g-year-wrap { position: relative; display: block; }
+.inv .g-year-wrap input[name=year]:not([type=radio]) { width: 100%; padding-right: 96px; }
+.g-year-left { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: 3px 9px; border-radius: 999px; background: var(--panel); color: var(--muted); font-style: normal; font-size: 0.8rem; font-weight: 600; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.g-year-left:empty { display: none; }
+/* goal switcher: one card per goal, with its target and how far along */
+.gr-goals button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; min-width: 190px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); text-align: left; }
+.gr-goals button:hover { background: var(--hover); }
+.gr-goals button[aria-selected="true"] { background: var(--bg); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); color: var(--ink); }
+.gr-gt-name { font-size: 1.05rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gr-gt-sub { grid-column: 1 / -1; grid-row: 2; font-size: 0.8rem; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gr-gt-pct { grid-column: 2; grid-row: 1; font-size: 0.8rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gr-goals button[aria-selected="true"] .gr-gt-pct { color: var(--up); }
+.gr-gt-bar { grid-column: 1 / -1; height: 4px; margin-top: 4px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.gr-gt-bar i { display: block; height: 100%; min-width: 4px; border-radius: inherit; background: var(--muted); }
+.gr-goals button[aria-selected="true"] .gr-gt-bar i { background: var(--up); }
+@media (max-width: 640px) {
+  .gr-goals { flex-wrap: nowrap; overflow-x: auto; order: 3; flex-basis: 100%; padding-bottom: 2px; }
+  .gr-goals button { min-width: 160px; flex: 0 0 auto; }
+}
+.gr-goal-loose { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--bg); color: var(--warn); font-size: 0.82rem; line-height: 1.5; }
+.gr-goal-loose a { color: var(--accent); font-weight: 600; }

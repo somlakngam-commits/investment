@@ -1,0 +1,168 @@
+/* Debts page (debts/): loan cards, interest periods, payments, what-if extra payments. Loaded after shared/base.css. */
+
+/* ---------------- debts page: balances of the house loan, insurance, car… ---------------- */
+.db { display: grid; gap: 16px; }
+.db .board { margin: 0; }
+.db-loading { margin: 24px 0; }
+.db h2 { margin: 0; }
+.db-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--hover-accent); color: var(--accent); }
+.db-ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.db-empty { padding: 22px 24px; display: grid; gap: 8px; }
+.db-empty p { margin: 0 0 6px; max-width: 60ch; }
+.db-starters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.db-starters button { display: grid; justify-items: start; gap: 2px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.db-starters button:hover { border-color: var(--accent); background: var(--hover-accent); }
+.db-starters button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.db-starters .db-ico { margin-bottom: 6px; }
+.db-starters small { color: var(--muted); font-size: 0.78rem; }
+.db-sum { padding: 22px 24px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px 32px; align-items: center; }
+.db-sum-main { display: grid; gap: 8px; }
+.db-sum-main h2 { font-size: 0.9rem; font-weight: 600; }
+.db-sum-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gr-stats .warn { color: var(--warn); }
+.db-list-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.db-list-head h2 { font-size: 1.05rem; }
+.db-loans { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.db-loan { height: 100%; display: grid; grid-template-rows: 1fr auto; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.db-loan.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.db-loan-main { display: grid; gap: 10px; padding: 16px 16px 12px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.db-loan-main:hover { background: var(--hover); }
+.db-loan-main:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.db-loan-top { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.db-loan-name { display: grid; min-width: 0; }
+.db-loan-name b { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.db-loan-name small, .db-loan-left small { color: var(--muted); font-size: 0.78rem; }
+.db-loan-left { display: grid; }
+.db-loan-left b { font-size: 1.5rem; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.db-loan .gr-bar { height: 8px; margin: 0; }
+.db-loan-foot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); }
+.db-loan-acts { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line-soft); }
+.db-loan-acts .inv-pill { min-height: 32px; padding: 0 14px; }
+.db-loan.done .db-loan-left b { color: var(--up); }
+.db-due { font-size: 0.78rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--bg); color: var(--muted); }
+.db-due.ok { background: var(--up-soft); color: var(--up); }
+.db-due.soon { background: var(--warn-soft); color: var(--warn); }
+.db-due.late { background: var(--down-soft); color: var(--down); }
+.db-due.ok::before { content: "✓ "; }
+.db-detail { padding: 22px 24px; display: grid; gap: 18px; }
+.db-detail-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.db-detail-title { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.db-detail-title h2 { font-size: 1.2rem; }
+.db-detail-title p { margin: 2px 0 0; }
+.db-pay-btn { min-height: 38px; padding: 0 18px; border-radius: 999px; }
+.db-detail-body { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.db-side { display: grid; gap: 12px; }
+.db-effect { margin: 0; padding: 14px; border-radius: 12px; background: var(--up-soft); color: var(--ink); line-height: 1.6; }
+.db-effect b { color: var(--up); }
+.db-effect small { display: block; margin-top: 4px; color: var(--muted); font-size: 0.75rem; line-height: 1.4; }
+.db-whatif { display: grid; gap: 8px; padding: 14px; border: 1px dashed var(--line); border-radius: 12px; }
+.db-whatif label { font-size: 0.9rem; }
+.db-whatif input:not([type=radio]) { width: 100%; }
+.db .db-whatif .inv-money input { padding-left: 40px; }
+.db-whatif-out { margin: 0; font-size: 0.9rem; line-height: 1.6; min-height: 1.6em; }
+.db-whatif-out b { color: var(--up); }
+.db-pays-head { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 6px; }
+.db-pays-head h3 { margin: 0; font-size: 0.95rem; }
+.db-pays-head .inv-years { margin: 0; }
+.db-table-wrap { overflow-x: auto; }
+.db-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.db-table th { text-align: right; font-size: 0.78rem; font-weight: 600; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.db-table th:first-child { text-align: left; }
+.db-table td { padding: 9px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+.db-table td.num { text-align: right; white-space: nowrap; }
+.db-when { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.db-when small { flex-basis: 100%; font-size: 0.75rem; }
+.db-table tr.extra td { background: var(--hover-accent); }
+.db-table.no-int .db-int-col { display: none; }
+.db-tag { font-size: 0.7rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: #fff; }
+.db-row-act { width: 40px; text-align: right; }
+.db-row-act .inv-act { margin-left: auto; }
+.db-kind-seg span { padding: 8px 4px; }
+.db .inv-toast { position: fixed; left: 50%; bottom: calc(24px + var(--safe-b)); transform: translateX(-50%); z-index: 20; }
+@media (max-width: 900px) {
+  .db-sum { grid-template-columns: 1fr; }
+  .db-detail-body { grid-template-columns: 1fr; }
+  .db-starters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .db-sum, .db-detail, .db-empty { padding: 18px 16px; }
+  .db-sum-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .db-sum-stats > div:last-child { grid-column: 1 / -1; }
+  .db-loans { grid-template-columns: 1fr; }
+  .db-table .db-int-col { display: none; }
+  .db-table th, .db-table td { padding: 8px 6px; }
+}
+/* ---------- debts: interest by period (fixed / MLR-linked) ---------- */
+.db .inv-seg input:checked + span { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px var(--shadow); }
+.db .inv-seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+.db-rate { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 10px; }
+.db-rate legend { padding: 0; margin-bottom: 4px; font-size: 0.85rem; color: var(--muted); }
+.db-rate-mode span { font-size: 0.82rem; }
+.db-plan-top { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.l-plan { display: grid; gap: 10px; }
+.l-plan[hidden] { display: none; }
+.db-periods { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.db-period { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.db-period-head { display: flex; justify-content: space-between; align-items: center; min-height: 28px; }
+.db-period-head b { font-size: 0.92rem; font-weight: 600; color: var(--ink); }
+.db-period-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 0.9fr); gap: 8px; }
+.db .db-period-fields select, .db .db-period-fields input:not([type=radio]) { width: 100%; height: 42px; min-height: 0; padding-top: 0; padding-bottom: 0; font-size: 0.9rem; background: var(--panel); }
+.db-period-val { position: relative; display: block; }
+.db .db-period-val input:not([type=radio]) { padding-right: 30px; text-align: right; }
+.db-period-val i { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--muted); pointer-events: none; }
+.db-period-now { font-size: 0.78rem; color: var(--muted); }
+.db-period-now b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.db-period-del { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 6px; margin: -6px -6px -6px 0; border-radius: 8px; line-height: 0; }
+.db-period-del:hover { background: var(--hover); color: var(--down); }
+.db-period-del svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.db-add-period { justify-self: start; }
+.db-plan-note { margin: 0; }
+@media (max-width: 640px) {
+  .db-plan-top { grid-template-columns: 1fr; }
+  .db-period-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .db-period-fields select[data-f=until] { grid-column: 1 / -1; }
+}
+.db-rate-line { list-style: none; margin: -8px 0 16px; padding: 0; display: grid; gap: 4px; font-size: 0.82rem; color: var(--muted); }
+.db-rate-line li { display: grid; grid-template-columns: 5.5em 11.5em minmax(0, 1fr) auto auto; align-items: baseline; gap: 10px; padding: 6px 10px; border-radius: 10px; }
+.db-rate-line li.now { background: var(--bg); color: var(--ink); }
+.db-rate-line li.past { opacity: 0.6; }
+.db-rate-line b { font-variant-numeric: tabular-nums; color: var(--ink); }
+.db-rl-years { font-weight: 600; }
+.db-rl-when { font-variant-numeric: tabular-nums; }
+.db-rl-tag { font-size: 0.72rem; font-weight: 600; color: var(--accent); }
+.db-rate-line li.db-rl-after { display: block; padding: 2px 10px; font-size: 0.76rem; }
+@media (max-width: 640px) {
+  .db-rate-line li { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 2px; }
+  .db-rl-when { grid-column: 2 / 3; grid-row: 1; }
+  .db-rl-rule { grid-column: 1 / 3; }
+  .db-rate-line b { grid-column: 3; grid-row: 1; }
+  .db-rl-tag { grid-column: 3; grid-row: 2; }
+}
+.db-loan { position: relative; }
+.db-grip { position: absolute; top: 12px; right: 10px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: grab; touch-action: none; opacity: 0.55; }
+.db-grip svg { width: 18px; height: 18px; fill: currentColor; }
+.db-loan:hover .db-grip, .db-grip:focus-visible { opacity: 1; }
+.db-grip:hover { background: var(--hover); color: var(--ink); }
+.db-grip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.db-loans.dragging, .db-loans.dragging * { cursor: grabbing; user-select: none; }
+.db-loans li.db-drag { position: relative; z-index: 5; }
+.db-loans li.db-drag .db-loan { box-shadow: var(--shadow), 0 12px 32px rgba(0, 0, 0, 0.28); border-color: var(--accent); }
+.db-loans li.db-drag .db-grip { opacity: 1; }
+.db-loan-name { padding-right: 30px; }
+@media (hover: none) {
+  .db-grip { opacity: 0.8; }
+}
+.db-plan-top .inv-field { align-content: start; }
+.db .db-plan-top input:not([type=radio]), .db .db-plan-top select { height: 42px; min-height: 0; padding-top: 0; padding-bottom: 0; }
+.db-wi-mode span { font-size: 0.82rem; }
+.db-whatif-out { display: grid; gap: 10px; }
+.db-wi-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.db-wi-big > span { color: var(--muted); font-size: 0.85rem; }
+.db-wi-big b { font-size: 1.35rem; color: var(--ink); letter-spacing: -0.01em; }
+.db-wi-big em { font-style: normal; font-weight: 600; color: var(--up); }
+.db-wi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
+.db-wi-grid > span { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--bg); }
+.db-wi-grid small { color: var(--muted); font-size: 0.74rem; }
+.db-wi-grid b { color: var(--ink); font-variant-numeric: tabular-nums; font-size: 0.95rem; }
+.db-wi-grid b.up { color: var(--up); }
+.db-whatif-out > small { font-size: 0.76rem; line-height: 1.5; }
