@@ -26,16 +26,20 @@ investment/
 ├── server.js              ตัวดึงราคาจาก Yahoo (ใช้ตอนรันในเครื่อง)
 ├── dividends.js           ข้อมูลปันผลจาก Yahoo (server.js เรียกใช้)
 ├── apps-script/Code.gs    โค้ดฝั่ง Google Sheet (ฐานข้อมูล) วางใน Apps Script
+├── apps-script/Telegram.gs  บอท Telegram บันทึกเงินเข้า แบ่งเงิน จ่ายหนี้ (ไฟล์ที่สองในโปรเจกต์ Apps Script เดียวกัน)
 └── public/                หน้าเว็บทั้งหมด
     ├── index.html         หน้ากระดานราคาหุ้น
     ├── board.js / .css    โค้ดและหน้าตาของหน้ากระดาน
     ├── invest/            หน้าการลงทุน (index.html, invest.js, invest.css)
     ├── growth/            หน้าติดตามการเติบโต (index.html, growth.js, growth.css)
     ├── debts/             หน้าหนี้และค่างวด (index.html, debts.js, debts.css)
+    ├── refinance/         หน้าเทียบรีไฟแนนซ์ / รีไทม์ (index.html, refinance.js, refinance.css)
+    ├── budget/            หน้าเงินเดือนไปไหน: เงินเข้าแต่ละเดือน และแบ่งไปส่วนไหน (index.html, budget.js, budget.css)
     └── shared/            ของที่ทุกหน้าใช้ร่วมกัน
         ├── base.css       สี โหมดมืด/สว่าง ปุ่ม ฟอร์ม การ์ด ขนาดจอ
         ├── config.js      ลิงก์ไปยัง Google Sheet (sheetApi)
         ├── market.js      ราคาหุ้นผ่าน Apps Script เมื่อไม่มี server.js (GitHub Pages)
+        ├── debt-core.js   คำนวณหนี้ที่หน้าหนี้และหน้ารีไฟแนนซ์ใช้ร่วมกัน (ดอกเบี้ยแต่ละช่วง MLR ยอดคงเหลือ กราฟ)
         ├── theme.js       ปุ่มสลับกลางวัน/กลางคืน
         ├── quick-menu.js  ปุ่มเมนูลัดมุมขวาล่าง
         └── money-input.js ช่องกรอกเงินใส่ลูกน้ำให้อัตโนมัติ

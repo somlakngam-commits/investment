@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#e9edf3" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0e131a" media="(prefers-color-scheme: dark)" />
+  <meta name="color-scheme" content="light dark" />
+  <script src="../shared/theme.js"></script>
+  <title>เงินเดือนไปไหน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared/base.css" />
+  <link rel="stylesheet" href="budget.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='12' stroke='%232f46c9' stroke-width='4' fill='none'/><circle cx='16' cy='16' r='4' fill='%232f46c9'/></svg>" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="8" width="24" height="17" rx="3" /><path d="M4 13h24M9 20h6" /></svg>
+      <h1>เงินเดือนไปไหน</h1>
+    </div>
+    <div class="status"><span class="muted small" id="bg-updated"></span></div>
+  </header>
+
+  <main class="inv bg">
+    <p class="inv-error" id="bg-error" role="alert" hidden></p>
+    <p class="muted bg-loading" id="bg-loading">กำลังโหลด…</p>
+
+    <div id="bg-page" hidden>
+      <div class="bg-monthbar">
+        <div class="bg-month">
+          <button class="inv-act" type="button" id="m-prev" aria-label="เดือนก่อน"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
+          <h2 id="m-title" aria-live="polite">–</h2>
+          <button class="inv-act" type="button" id="m-next" aria-label="เดือนถัดไป"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
+          <button class="bg-today" type="button" id="m-today" hidden>เดือนนี้</button>
+        </div>
+        <button class="inv-cancel inv-pill" type="button" id="b-copy" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></svg>
+          <span id="b-copy-label">แบ่งเหมือนเดือนก่อน</span>
+        </button>
+      </div>
+
+      <!-- money in, and the one bar that shows where it went -->
+      <section class="board inv-card bg-in" aria-labelledby="in-title">
+        <div class="bg-in-head">
+          <div>
+            <h2 id="in-title" class="muted">เงินเข้าเดือนนี้</h2>
+            <p class="bg-in-total" id="in-total">฿0</p>
+          </div>
+          <button class="btn-primary bg-add-in" type="button" id="in-add">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>บันทึกเงินเข้า
+          </button>
+        </div>
+        <ul class="bg-in-list" id="in-list"></ul>
+        <p class="muted bg-in-empty" id="in-empty" hidden>ยังไม่ได้บันทึกเงินเดือนของเดือนนี้ ใส่ยอดที่เข้าบัญชีจริง (หลังหักภาษีและประกันสังคม)</p>
+        <div class="bg-split" id="split" role="img" aria-label=""></div>
+        <ul class="bg-legend" id="legend"></ul>
+      </section>
+
+      <div class="bg-cols">
+        <section class="board inv-card bg-groups" aria-label="รายการที่แบ่ง" id="groups"></section>
+        <aside class="bg-side">
+          <section class="board inv-card bg-year" aria-labelledby="y-title">
+            <h2 id="y-title" class="muted">ออมและลงทุนปีนี้</h2>
+            <p class="bg-big" id="y-rate">–</p>
+            <p class="muted small" id="y-sub"></p>
+            <dl class="bg-year-stats" id="y-stats"></dl>
+          </section>
+          <section class="board inv-card bg-hist" aria-labelledby="h-title">
+            <h2 id="h-title" class="muted">6 เดือนล่าสุด</h2>
+            <div class="bg-bars" id="h-bars"></div>
+            <p class="muted small bg-hist-note">เส้นขีดคือเงินเข้าของเดือนนั้น</p>
+          </section>
+        </aside>
+      </div>
+      <p class="inv-toast" id="inv-toast" role="status" hidden></p>
+    </div>
+
+    <!-- money in -->
+    <dialog class="inv-sheet" id="i-dialog" aria-labelledby="i-title">
+      <div class="inv-sheet-head">
+        <h2 id="i-title">บันทึกเงินเข้า</h2>
+        <button class="inv-act inv-close" id="i-close" type="button" aria-label="ปิด"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+      </div>
+      <form id="in-form" class="inv-form" novalidate>
+        <div class="inv-seg" role="radiogroup" aria-label="ที่มา">
+          <label><input type="radio" name="source" value="salary" checked /><span>เงินเดือน</span></label>
+          <label><input type="radio" name="source" value="bonus" /><span>โบนัส</span></label>
+          <label><input type="radio" name="source" value="other" /><span>อื่นๆ</span></label>
+        </div>
+        <label class="inv-field">
+          <span>วันที่เงินเข้า</span>
+          <input name="date" type="date" required />
+        </label>
+        <label class="inv-field">
+          <span>ยอดที่เข้าบัญชีจริง</span>
+          <span class="inv-money"><i class="d-cur" aria-hidden="true">฿</i><input name="amount" data-money type="number" inputmode="decimal" min="0" step="any" required placeholder="0" /></span>
+        </label>
+        <label class="inv-field inv-wide">
+          <span>หมายเหตุ <small class="muted">(ถ้ามี)</small></span>
+          <input name="note" maxlength="60" placeholder="เช่น รวมค่าโอที" />
+        </label>
+        <p class="inv-error inv-wide" id="i-error" role="alert" hidden></p>
+        <div class="inv-sheet-actions inv-wide">
+          <button class="inv-cancel" type="button" id="i-delete" hidden>ลบรายการ</button>
+          <button class="btn-primary" type="submit" id="i-submit">บันทึก</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- one slice of the month's money -->
+    <dialog class="inv-sheet" id="a-dialog" aria-labelledby="a-title">
+      <div class="inv-sheet-head">
+        <h2 id="a-title">เพิ่มรายการ</h2>
+        <button class="inv-act inv-close" id="a-close" type="button" aria-label="ปิด"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+      </div>
+      <form id="al-form" class="inv-form" novalidate>
+        <div class="inv-seg bg-group-seg" role="radiogroup" aria-label="กลุ่ม">
+          <label><input type="radio" name="group" value="need" checked /><span>จำเป็น</span></label>
+          <label><input type="radio" name="group" value="save" /><span>ออมและลงทุน</span></label>
+          <label><input type="radio" name="group" value="want" /><span>ใช้ส่วนตัว</span></label>
+          <label><input type="radio" name="group" value="debt" /><span>หนี้อื่น</span></label>
+        </div>
+        <label class="inv-field inv-wide">
+          <span>รายการ</span>
+          <input name="category" maxlength="60" required list="a-cats" placeholder="เช่น อาหาร" autocomplete="off" />
+          <datalist id="a-cats"></datalist>
+        </label>
+        <label class="inv-field">
+          <span>ยอดที่แบ่ง</span>
+          <span class="inv-money"><i class="d-cur" aria-hidden="true">฿</i><input name="amount" data-money type="number" inputmode="decimal" min="0" step="any" required placeholder="0" /></span>
+        </label>
+        <label class="inv-field">
+          <span>หมายเหตุ <small class="muted">(ถ้ามี)</small></span>
+          <input name="note" maxlength="60" placeholder="เช่น บัญชีออมทรัพย์ KTB" />
+        </label>
+        <p class="inv-total inv-wide" id="a-left"></p>
+        <p class="inv-error inv-wide" id="a-error" role="alert" hidden></p>
+        <div class="inv-sheet-actions inv-wide">
+          <button class="inv-cancel" type="button" id="a-delete" hidden>ลบรายการ</button>
+          <button class="btn-primary" type="submit" id="a-submit">บันทึก</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+
+  <nav class="qa" id="qa" aria-label="ไปยังหน้า">
+    <div class="qa-menu" id="qa-menu" hidden>
+      <a class="qa-item" href="../">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9h16M4 14h16M10 9v11" /></svg>
+        </span>
+        <span class="qa-text"><b>กระดานหุ้น</b><small>ราคาหุ้นสด และรายการที่ติดตาม</small></span>
+      </a>
+      <a class="qa-item" href="../invest/">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 19h16M6 16V11M11 16V7M16 16v-5M20 5l-4 3-3-2-5 4" /></svg>
+        </span>
+        <span class="qa-text"><b>การลงทุน</b><small>บันทึกซื้อ-ขาย และติดตามพอร์ต</small></span>
+      </a>
+      <a class="qa-item" href="../growth/">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /><path d="M12 2v3M22 12h-3" /></svg>
+        </span>
+        <span class="qa-text"><b>ติดตามการเติบโต</b><small>เป้าหมาย และกราฟการเติบโตของพอร์ต</small></span>
+      </a>
+      <a class="qa-item" href="../debts/">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6M6 10v10h12V10M10 20v-5h4v5" /></svg>
+        </span>
+        <span class="qa-text"><b>หนี้และค่างวด</b><small>บ้าน ประกัน รถ ยอดคงเหลือ</small></span>
+      </a>
+      <a class="qa-item" href="../refinance/">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 9h13l-3-3M20 15H7l3 3" /></svg>
+        </span>
+        <span class="qa-text"><b>รีไฟแนนซ์ / รีไทม์</b><small>ครบโปรดอกเบี้ยบ้านแล้วเลือกทางไหนดี</small></span>
+      </a>
+      <a class="qa-item" href="./" aria-current="page">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h4" /></svg>
+        </span>
+        <span class="qa-text"><b>เงินเดือนไปไหน</b><small>แบ่งเงินเดือนไปส่วนไหนบ้าง</small></span>
+      </a>
+    </div>
+    <button class="qa-btn" id="qa-btn" type="button" aria-expanded="false" aria-controls="qa-menu" aria-label="เปิดเมนู">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    </button>
+  </nav>
+
+  <script src="../shared/config.js"></script>
+  <script src="../shared/market.js"></script>
+  <script src="../shared/money-input.js"></script>
+  <script src="../shared/debt-core.js"></script>
+  <script src="budget.js"></script>
+  <script src="../shared/quick-menu.js"></script>
+</body>
+</html>

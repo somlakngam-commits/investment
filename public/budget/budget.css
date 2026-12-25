@@ -1,0 +1,131 @@
+/* Salary split page. Group colours are fixed per group (never by rank) and always sit next to the group's name. */
+:root {
+  --g-debt: #6b5bd2;
+  --g-need: #12936b;
+  --g-save: #2f7fd8;
+  --g-want: #d14b7c;
+  --g-left: var(--line);
+}
+:root[data-theme='dark'] { --g-debt: #9d8ff0; --g-need: #3cc596; --g-save: #6aa8f0; --g-want: #ec7aa3; --g-left: #334055; }
+
+[data-g='debt'] { --g: var(--g-debt); }
+[data-g='need'] { --g: var(--g-need); }
+[data-g='save'] { --g: var(--g-save); }
+[data-g='want'] { --g: var(--g-want); }
+[data-g='left'] { --g: var(--g-left); }
+
+.bg { display: grid; gap: 14px; }
+.bg-loading { padding: 24px 4px; }
+#bg-page { display: grid; gap: 14px; }
+#bg-page[hidden] { display: none; }
+.bg h2, .bg h3 { margin: 0; }
+
+/* month switcher */
+.bg-monthbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.bg-month { display: flex; align-items: center; gap: 6px; }
+.bg-month h2 { font-size: 1.35rem; min-width: 7.5em; text-align: center; }
+.bg-today { border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 600; font-size: 0.85rem; cursor: pointer; padding: 6px 8px; border-radius: 8px; }
+.bg-today:hover { background: var(--hover-accent); }
+#b-copy[hidden] { display: none; }
+
+/* money in */
+.bg-in-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.bg-in-head h2 { font-size: 0.9rem; font-weight: 500; }
+.bg-in-total { margin: 2px 0 0; font-size: 2.1rem; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.bg-add-in { display: inline-flex; align-items: center; gap: 6px; }
+.bg-add-in svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.bg-in-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.bg-in-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 4px 0; font-size: 0.9rem; }
+.bg-in-list li .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bg-in-list b { font-variant-numeric: tabular-nums; }
+.bg-in-src { font-weight: 600; }
+.bg-in-empty { margin: 8px 0 0; font-size: 0.9rem; }
+
+.bg-split { display: flex; gap: 2px; height: 16px; margin-top: 14px; border-radius: 6px; overflow: hidden; }
+.bg-split i { background: var(--g); min-width: 3px; }
+.bg-legend { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.85rem; color: var(--muted); }
+.bg-legend b { color: var(--ink); font-weight: 600; margin-left: 2px; }
+.bg-over { color: var(--down); }
+.bg-over b { color: var(--down); }
+.bg-sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--g); margin-right: 7px; vertical-align: 0; flex: none; }
+
+/* groups and their rows */
+.bg-cols { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.bg-groups { display: grid; gap: 4px; padding-top: 10px; }
+.bg-group { padding: 10px 0 8px; border-top: 1px solid var(--line-soft); }
+.bg-group:first-child { border-top: 0; }
+.bg-group-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 12px; }
+.bg-group-head h3 { font-size: 1rem; display: flex; align-items: center; }
+.bg-group-head b { font-size: 1rem; font-variant-numeric: tabular-nums; min-width: 6.5em; text-align: right; }
+.bg-rows { list-style: none; margin: 6px 0 0; padding: 0; }
+.bg-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 34px; align-items: center; gap: 8px; padding: 3px 0 3px 17px; font-size: 0.92rem; }
+.bg-row:hover { background: var(--hover); border-radius: 8px; }
+.bg-cat { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; min-width: 0; }
+.bg-cat small { font-size: 0.78rem; }
+.bg-amt { font-variant-numeric: tabular-nums; text-align: right; }
+.bg-tag { font-size: 0.72rem; padding: 1px 7px; border-radius: 999px; background: var(--hover-accent); color: var(--accent); font-weight: 600; }
+.bg-group-empty { margin: 4px 0 0 17px; }
+.bg-note { margin: 6px 0 0 17px; font-size: 0.82rem; }
+.bg-note b { color: var(--ink); }
+.bg-note a { color: var(--accent); margin-left: 4px; }
+.bg-add { margin: 6px 0 0 11px; display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 0.85rem; padding: 5px 8px; border-radius: 8px; cursor: pointer; }
+.bg-add svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.bg-add:hover { color: var(--accent); background: var(--hover-accent); }
+.bg-add:focus-visible, .bg-bar:focus-visible, .bg-today:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* side: the year and the last six months */
+.bg-side { display: grid; gap: 14px; }
+.bg-side h2 { font-size: 0.9rem; font-weight: 500; }
+.bg-big { margin: 2px 0 0; font-size: 2rem; font-weight: 700; color: var(--g-save); font-variant-numeric: tabular-nums; }
+.bg-year .small { margin: 2px 0 0; }
+.bg-year-stats { margin: 12px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bg-year-stats:empty { display: none; }
+.bg-year-stats dt { font-size: 0.8rem; color: var(--muted); display: flex; align-items: center; }
+.bg-year-stats dd { margin: 2px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.bg-bars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.bg-bar { display: grid; gap: 6px; border: 0; background: transparent; padding: 4px 2px; border-radius: 8px; cursor: pointer; font: inherit; color: var(--muted); }
+.bg-bar:hover { background: var(--hover); }
+.bg-bar.on { color: var(--ink); background: var(--hover-accent); }
+.bg-bar-plot { position: relative; height: 120px; display: flex; align-items: flex-end; justify-content: center; }
+.bg-bar-stack { width: min(26px, 70%); height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; }
+.bg-bar-stack i { background: var(--g); display: block; min-height: 2px; }
+.bg-bar-stack i:first-child { border-radius: 4px 4px 0 0; }
+.bg-bar-in { position: absolute; left: 12%; right: 12%; height: 2px; background: var(--ink); border-radius: 2px; transform: translateY(1px); }
+.bg-bar-lbl { font-size: 0.78rem; font-weight: 600; text-align: center; }
+.bg-hist-note { margin: 8px 0 0; }
+
+.bg-group-seg { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.bg-group-seg span { padding: 8px 4px; font-size: 0.85rem; }
+#a-left.warn { color: var(--down); }
+
+/* wide screens: the side column runs as tall as the groups, and the chart takes the spare height */
+@media (min-width: 901px) {
+  .bg-cols { align-items: stretch; }
+  .bg-side { display: flex; flex-direction: column; }
+  .bg-hist { flex: 1; display: flex; flex-direction: column; }
+  .bg-bars { flex: 1; min-height: 150px; }
+  .bg-bar { grid-template-rows: minmax(0, 1fr) auto; }
+  .bg-bar-plot { height: auto; min-height: 120px; }
+}
+@media (max-width: 900px) {
+  .bg-cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .bg-monthbar { justify-content: center; }
+  .bg-in-total { font-size: 1.8rem; }
+  .bg-add-in { padding: 8px 14px; }
+  .bg-in-list li { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 8px; font-size: 0.85rem; }
+  .bg-group-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* the chosen option in each switch: the group's own colour, the source in the accent */
+.bg .inv-seg input:checked + span { background: var(--accent); color: #fff; }
+.bg .bg-group-seg input:checked + span { background: var(--g); color: #fff; }
+.bg-group-seg label:nth-child(1) { --g: var(--g-need); }
+.bg-group-seg label:nth-child(2) { --g: var(--g-save); }
+.bg-group-seg label:nth-child(3) { --g: var(--g-want); }
+.bg-group-seg label:nth-child(4) { --g: var(--g-debt); }
+:root[data-theme='dark'] .bg .inv-seg input:checked + span { color: #10151d; }
+/* Save always takes the wide column, also when there is no Delete beside it */
+.bg .inv-sheet-actions .btn-primary { grid-column: 2; }

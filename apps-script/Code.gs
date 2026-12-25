@@ -3,7 +3,8 @@
  *
  * Setup (once):
  *   0. Put the spreadsheet's ID (from its URL, between /d/ and /edit) in SHEET_ID below.
- *   1. Run setup() from the editor: creates the Trades, Dividends, Calendar, Debts, DebtPayments and Settings tabs.
+ *   1. Run setup() from the editor: creates the Trades, Dividends, Calendar, Debts, DebtPayments, Income, Allocations and Settings tabs.
+ *      (setupBudget() adds only Income and Allocations, for a sheet made before version 13.)
  *      Safe to run again: existing tabs and data are kept, new tabs are added.
  *   2. Project Settings → Script properties → add APP_KEY = a password you choose.
  *   3. Deploy → New deployment → Web app, Execute as: Me, Who has access: Anyone.
@@ -11,6 +12,7 @@
  *       (secopendata.sec.or.th → Profile → Subscriptions). It stays here, never in the web page.
  *   3c. For bank loan rates (MLR / MOR / MRR): Script properties → add BOT_API_KEY = your Bank of Thailand API key
  *       (portal.api.bot.or.th → subscribe to "Interest Rates"). Run mlrSelfTest() once to fill the MLR tab.
+ *   3d. For the Telegram bot: see Telegram.gs (TELEGRAM_BOT_TOKEN, then run telegramSetup()).
  *   4. Copy the web app URL into public/config.js (sheetApi). After editing this code,
  *      use Deploy → Manage deployments → Edit → New version, so the URL stays the same.
  *
@@ -29,11 +31,11 @@
  *        only the dates a rate changed; refreshed from the BOT at most every 6 hours
  *   POST { key, action: 'market', op, ... }           → prices from Yahoo for GitHub Pages (same answers as server.js):
  *        op 'quotes' symbols | 'chart' symbol, range | 'search' q | 'dividends' symbol
- *   sheet is 'trades', 'dividends', 'calendar', 'debts' or 'debt_payments'.
+ *   sheet is 'trades', 'dividends', 'calendar', 'debts', 'debt_payments', 'income' or 'allocations'.
  *   Deleting a debt also deletes its payments. A reducing-balance debt may carry rate_plan (interest by period, see ratePlan_).
  */
 
-const VERSION = 11;
+const VERSION = 14;
 // false: no password, anyone with the web app URL can read and change the data (the owner's choice for personal use).
 // Set back to true to require APP_KEY again, then deploy a new version.
 const REQUIRE_KEY = false;
@@ -77,7 +79,23 @@ const SCHEMAS = {
     labels: ['รหัส', 'รหัสรายการหนี้', 'วันที่จ่าย', 'ยอดที่จ่าย', 'ชนิด (regular = ค่างวด, extra = โปะ)', 'บันทึก', 'สร้างเมื่อ', 'แก้ไขเมื่อ'],
     required: ['debt_id', 'date', 'amount', 'kind'],
   },
+  // money coming in: each salary, bonus or other income, net of tax and social security
+  income: {
+    tab: 'Income',
+    cols: ['id', 'date', 'source', 'amount', 'note', 'created_at', 'updated_at'],
+    labels: ['รหัส', 'วันที่เงินเข้า', 'ที่มา (salary = เงินเดือน, bonus = โบนัส, other = อื่นๆ)', 'ยอดที่ได้รับจริง', 'บันทึก', 'สร้างเมื่อ', 'แก้ไขเมื่อ'],
+    required: ['date', 'source', 'amount'],
+  },
+  // how a month's income was split: one row per category (debt installments come from DebtPayments, not here)
+  allocations: {
+    tab: 'Allocations',
+    cols: ['id', 'month', 'category', 'group', 'amount', 'note', 'created_at', 'updated_at'],
+    labels: ['รหัส', 'เดือน (ปปปป-ดด)', 'รายการ', 'กลุ่ม (need = จำเป็น, save = ออมและลงทุน, want = ใช้ส่วนตัว, debt = หนี้อื่น)', 'ยอดที่แบ่ง', 'บันทึก', 'สร้างเมื่อ', 'แก้ไขเมื่อ'],
+    required: ['month', 'category', 'group', 'amount'],
+  },
 };
+const INCOME_SOURCES = ['salary', 'bonus', 'other'];
+const ALLOC_GROUPS = ['need', 'save', 'want', 'debt'];
 const DEBT_TYPES = ['house', 'insurance', 'car', 'other'];
 const DEBT_METHODS = ['reducing', 'flat', 'none'];
 const DEFAULT_REMIND_DAYS = 3;
@@ -105,6 +123,13 @@ function setup() {
   });
   ss.setActiveSheet(trades);
   return 'setup done';
+}
+
+/** Adds the Income and Allocations tabs only; leaves every other tab as it is. */
+function setupBudget() {
+  const ss = ss_();
+  [SCHEMAS.income, SCHEMAS.allocations].forEach((s) => buildTab_(ss, s.tab, s.cols, s.labels));
+  return 'budget tabs ready';
 }
 
 /** Row 1: machine names (used by the API, keep as is). Row 2: Thai labels for people. Data from row 3. */
@@ -141,6 +166,8 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  // Telegram's webhook (the bot, see Telegram.gs) calls with ?tg=<secret>
+  if (e && e.parameter && e.parameter.tg !== undefined) return telegramWebhook_(e);
   let req;
   try {
     req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
@@ -285,6 +312,8 @@ function clean_(s, input) {
   });
   if (s === SCHEMAS.debts) return cleanDebt_(input);
   if (s === SCHEMAS.debt_payments) return cleanDebtPayment_(input);
+  if (s === SCHEMAS.income) return cleanIncome_(input);
+  if (s === SCHEMAS.allocations) return cleanAllocation_(input);
   const sym = String(input.symbol).trim().toUpperCase();
   const fund = s === SCHEMAS.trades && String(input.asset || '').toLowerCase() === 'fund';
   // fund classes look like K-GINCOME-A(R) or SCBS&P500-SSF: allow brackets and a longer name
@@ -329,6 +358,28 @@ function clean_(s, input) {
   return out;
 }
 
+function cleanIncome_(input) {
+  const out = { date: date_(input.date, 'date', true) };
+  out.source = String(input.source).toLowerCase();
+  if (!INCOME_SOURCES.includes(out.source)) throw new Error('bad_source');
+  out.amount = num_(input.amount, 'amount', true);
+  out.note = input.note == null ? '' : String(input.note).slice(0, 500);
+  return out;
+}
+
+function cleanAllocation_(input) {
+  const out = {};
+  out.month = String(input.month);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(out.month)) throw new Error('bad_month');
+  out.category = String(input.category).trim().slice(0, 60);
+  if (!out.category) throw new Error('missing_category');
+  out.group = String(input.group).toLowerCase();
+  if (!ALLOC_GROUPS.includes(out.group)) throw new Error('bad_group');
+  out.amount = num_(input.amount, 'amount', true);
+  out.note = input.note == null ? '' : String(input.note).slice(0, 500);
+  return out;
+}
+
 function cleanDebt_(input) {
   const out = {};
   out.name = String(input.name).trim().slice(0, 60);
@@ -350,7 +401,7 @@ function cleanDebt_(input) {
   return out;
 }
 
-/** Interest by period: { bank, from: contract start, periods: [{ until: last year of the period, kind: fixed|mlr, value }] }.
+/** Interest by period: { bank, from: contract start, periods: [{ until: last year of the period, kind: fixed|mlr, value, pay? }] }.
  *  fixed: value is the rate; mlr: value is added to the bank's MLR (−3.7 for "MLR − 3.7%"). Stored as JSON text. */
 function ratePlan_(v) {
   if (v == null || v === '') return '';
@@ -364,7 +415,14 @@ function ratePlan_(v) {
     if (!(until > prev && until <= 50) || !['fixed', 'mlr'].includes(kind) || !isFinite(value)) throw new Error('bad_rate_plan');
     if (kind === 'fixed' && (value < 0 || value > 40)) throw new Error('bad_rate_plan');
     if (kind === 'mlr' && (value < -20 || value > 20)) throw new Error('bad_rate_plan');
-    out.periods.push({ until, kind, value });
+    const item = { until, kind, value };
+    // the installment the bank sets for this period (it steps up when the rate changes); optional
+    const pay = Number(x.pay);
+    if (x.pay != null && x.pay !== '' && pay !== 0) {
+      if (!(pay > 0 && pay <= 10000000)) throw new Error('bad_rate_plan');
+      item.pay = Math.round(pay * 100) / 100;
+    }
+    out.periods.push(item);
     prev = until;
   });
   if (out.periods.some((x) => x.kind === 'mlr') && !out.bank) throw new Error('bad_rate_plan');
@@ -783,6 +841,15 @@ function selfTest() {
   const plan = { bank: 'กสิกรไทย', from: '2025-06-01', periods: [{ until: 1, kind: 'fixed', value: 1.8 }, { until: 3, kind: 'mlr', value: -3.7 }] };
   const withPlan = clean_(SCHEMAS.debts, { name: 'บ้าน', type: 'house', method: 'reducing', balance: 1000000, start_date: '2026-01-01', rate_plan: plan });
   if (JSON.parse(withPlan.rate_plan).periods[1].value !== -3.7 || withPlan.rate !== '') throw new Error('rate plan not kept');
+  const paid = clean_(SCHEMAS.debts, { name: 'บ้าน', type: 'house', method: 'reducing', balance: 1000000, start_date: '2026-01-01', rate_plan: { bank: 'กรุงไทย', from: '2025-06-01', periods: [{ until: 1, kind: 'fixed', value: 1.8, pay: 13700 }, { until: 3, kind: 'mlr', value: -3.7 }] } });
+  if (JSON.parse(paid.rate_plan).periods[0].pay !== 13700 || 'pay' in JSON.parse(paid.rate_plan).periods[1]) throw new Error('period installment not kept');
+  // income and allocations: validation only, nothing written
+  if (clean_(SCHEMAS.income, { date: '2026-12-25', source: 'SALARY', amount: 60000 }).source !== 'salary') throw new Error('income not cleaned');
+  if (clean_(SCHEMAS.allocations, { month: '2026-12', category: ' อาหาร ', group: 'need', amount: 9000 }).category !== 'อาหาร') throw new Error('allocation not cleaned');
+  [{ month: '2026-13', category: 'x', group: 'need', amount: 1 }, { month: '2026-12', category: 'x', group: 'food', amount: 1 }].forEach((bad) => {
+    let no = false; try { clean_(SCHEMAS.allocations, bad); } catch (err) { no = true; }
+    if (!no) throw new Error('bad allocation accepted: ' + JSON.stringify(bad));
+  });
   if (clean_(SCHEMAS.debts, { name: 'รถ', type: 'car', method: 'flat', balance: 1000, start_date: '2026-01-01', rate_plan: plan }).rate_plan !== '') throw new Error('rate plan kept on a flat debt');
   [{ ...plan, bank: '' }, { ...plan, periods: [{ until: 3, kind: 'fixed', value: 1 }, { until: 2, kind: 'fixed', value: 1 }] }, { ...plan, periods: [{ until: 1, kind: 'prime', value: 1 }] }].forEach((bad) => {
     let threw = false;

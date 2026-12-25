@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#e9edf3" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0e131a" media="(prefers-color-scheme: dark)" />
+  <meta name="color-scheme" content="light dark" />
+  <script src="../shared/theme.js"></script>
+  <title>รีไฟแนนซ์ หรือ รีไทม์</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../shared/base.css" />
+  <link rel="stylesheet" href="refinance.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='12' stroke='%232f46c9' stroke-width='4' fill='none'/><circle cx='16' cy='16' r='4' fill='%232f46c9'/></svg>" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 12h18l-4-4M26 20H8l4 4" /></svg>
+      <h1>รีไฟแนนซ์ หรือ รีไทม์</h1>
+    </div>
+    <div class="status"><span class="muted small" id="rf-updated"></span></div>
+  </header>
+
+  <main class="inv gr db rf-page">
+    <p class="inv-error" id="rf-error" role="alert" hidden></p>
+    <p class="muted db-loading" id="rf-loading">กำลังโหลด…</p>
+
+    <!-- no loan to compare -->
+    <section class="board inv-card rf-empty" id="rf-empty" hidden>
+      <h2>ยังไม่มีสินเชื่อบ้านให้เทียบ</h2>
+      <p class="muted">เพิ่มสินเชื่อบ้านแบบลดต้นลดดอก พร้อมค่างวดและดอกเบี้ยแต่ละช่วงที่หน้าหนี้ก่อน แล้วกลับมาที่หน้านี้</p>
+      <a class="btn-primary rf-empty-go" href="../debts/">ไปหน้าหนี้และค่างวด</a>
+    </section>
+
+    <!-- the loan being compared -->
+    <section class="board inv-card rf-loan" id="rf-loan" aria-labelledby="rf-loan-name" hidden>
+      <div class="rf-loan-head">
+        <div class="db-detail-title">
+          <span class="db-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6M6 10v10h12V10M10 20v-5h4v5"/></svg></span>
+          <div>
+            <h2 id="rf-loan-name">–</h2>
+            <p class="muted small" id="rf-loan-meta"></p>
+          </div>
+        </div>
+        <div class="rf-loan-acts">
+          <label class="inv-field" id="rf-pick-wrap" hidden><span class="sr-only">เลือกสินเชื่อ</span><select id="rf-pick"></select></label>
+          <a class="inv-cancel inv-pill" id="rf-to-debts" href="../debts/">ดูในหน้าหนี้</a>
+        </div>
+      </div>
+      <dl class="gr-stats">
+        <div><dt>เงินต้นคงเหลือวันนี้</dt><dd id="rl-bal">–</dd></div>
+        <div><dt>ดอกเบี้ยตอนนี้</dt><dd id="rl-rate">–</dd><dd class="sub muted" id="rl-rate-sub"></dd></div>
+        <div><dt>ค่างวดตอนนี้</dt><dd id="rl-pay">–</dd><dd class="sub muted" id="rl-pay-sub"></dd></div>
+        <div><dt>ครบสัญญาดอกเบี้ย</dt><dd id="rl-end">–</dd><dd class="sub muted" id="rl-end-sub"></dd></div>
+      </dl>
+    </section>
+
+    <!-- the comparison -->
+    <section class="board inv-card db-refi" id="db-refi" aria-labelledby="rf-title" hidden>
+      <div class="rf-head">
+        <h2 id="rf-title">เทียบทางเลือก</h2>
+        <button class="rf-reset" id="rf-reset" type="button">ใช้ตัวเลขตัวอย่าง</button>
+      </div>
+
+      <div class="rf-bar" role="group" aria-label="สมมติฐานที่ใช้คำนวณ">
+        <label class="rf-ctl" title="ค่าเริ่มต้นคือวันครบสัญญาดอกเบี้ย">
+          <span>วันที่เปลี่ยน <em id="rf-date-hint"></em></span>
+          <input id="rf-date" type="date" />
+        </label>
+        <label class="rf-ctl" title="คาดจากค่างวดปัจจุบัน ถ้าไม่โปะเพิ่ม ลบตัวเลขออกเพื่อให้คำนวณเอง">
+          <span>ยอดหนี้ตอนนั้น <em id="rf-bal-hint"></em></span>
+          <span class="inv-money"><i class="d-cur" aria-hidden="true">฿</i><input id="rf-bal" data-money type="number" inputmode="decimal" min="0" step="any" /></span>
+        </label>
+        <label class="rf-ctl" title="นับจากวันที่เปลี่ยน ใช้คิดค่างวดใหม่เมื่อดอกเบี้ยขึ้น">
+          <span>ผ่อนต่ออีก</span>
+          <span class="db-period-val"><input id="rf-term" type="number" inputmode="numeric" min="1" max="40" step="1" /><i>ปี</i></span>
+        </label>
+        <div class="rf-ctl" title="โปรส่วนใหญ่ล็อก 3 ปี ครบแล้วเลือกใหม่ได้อีก">
+          <span id="rf-h-label">เทียบช่วง</span>
+          <div class="inv-seg rf-seg" role="radiogroup" aria-labelledby="rf-h-label">
+            <label><input type="radio" name="rf_h" value="36" checked /><span>3 ปี</span></label>
+            <label><input type="radio" name="rf_h" value="60" /><span>5 ปี</span></label>
+            <label><input type="radio" name="rf_h" value="0" /><span>จนปิดหนี้</span></label>
+          </div>
+        </div>
+        <label class="rf-ctl" title="ใช้กับช่วงที่อิง MLR">
+          <span>MLR อนาคต</span>
+          <select id="rf-shift">
+            <option value="-1">−1%</option>
+            <option value="-0.5">−0.5%</option>
+            <option value="0" selected>เท่าวันนี้</option>
+            <option value="0.5">+0.5%</option>
+            <option value="1">+1%</option>
+            <option value="2">+2%</option>
+          </select>
+        </label>
+        <label class="rf-ctl" title="ดอกเบี้ยบ้านลดหย่อนได้ไม่เกิน ฿100,000 ต่อปี">
+          <span>ลดหย่อนภาษี</span>
+          <select id="rf-tax">
+            <option value="0" selected>ไม่คิด</option>
+            <option value="5">ฐาน 5%</option>
+            <option value="10">ฐาน 10%</option>
+            <option value="15">ฐาน 15%</option>
+            <option value="20">ฐาน 20%</option>
+            <option value="25">ฐาน 25%</option>
+            <option value="30">ฐาน 30%</option>
+            <option value="35">ฐาน 35%</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="rf-verdict" id="rf-verdict" aria-live="polite"></div>
+
+      <ul class="rf-opts" id="rf-opts" aria-label="ทางเลือก"></ul>
+      <button class="inv-cancel inv-pill rf-add" id="rf-add" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>เพิ่มข้อเสนอจากธนาคารอื่น
+      </button>
+
+      <div class="rf-bottom">
+        <div class="rf-chart-col">
+          <div class="gr-chart-head">
+            <h3>ต้นทุนสะสม: ดอกเบี้ย + ค่าใช้จ่าย − ภาษีที่ได้คืน</h3>
+            <ul class="gr-legend" id="rf-legend"></ul>
+          </div>
+          <div class="gr-chart" id="rf-chart"></div>
+          <p class="muted small rf-chart-note">เส้นที่ต่ำกว่าคือถูกกว่า จุดที่เส้นตัดกันคือจุดคุ้มค่าธรรมเนียม</p>
+        </div>
+        <div class="rf-steps-col">
+          <h3>ลำดับที่ควรทำ</h3>
+          <ol class="rf-steps" id="rf-steps"></ol>
+        </div>
+      </div>
+      <p class="muted small rf-note">ตัวเลขเริ่มต้นเป็นตัวอย่าง ให้แก้เป็นข้อเสนอจริงที่ได้จากธนาคาร ค่าจดจำนองปกติคือ 1% ของวงเงิน แต่บางช่วงรัฐลดเหลือ 0.01% สำหรับบ้านราคาไม่เกิน 7 ล้าน ให้ถามธนาคารอีกครั้ง ส่วน MLR ในอนาคตใช้ตัวเลขของวันนี้ ปรับขึ้นลงได้ที่ช่อง "MLR ในอนาคต"</p>
+    </section>
+
+    <p class="inv-toast" id="inv-toast" role="status" hidden></p>
+  </main>
+
+  <nav class="qa" id="qa" aria-label="ไปยังหน้า">
+    <div class="qa-menu" id="qa-menu" hidden>
+      <a class="qa-item" href="../">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9h16M4 14h16M10 9v11" /></svg>
+        </span>
+        <span class="qa-text"><b>กระดานหุ้น</b><small>ราคาหุ้นสด และรายการที่ติดตาม</small></span>
+      </a>
+      <a class="qa-item" href="../invest/">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 19h16M6 16V11M11 16V7M16 16v-5M20 5l-4 3-3-2-5 4" /></svg>
+        </span>
+        <span class="qa-text"><b>การลงทุน</b><small>บันทึกซื้อ-ขาย และติดตามพอร์ต</small></span>
+      </a>
+      <a class="qa-item" href="../growth/">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /><path d="M12 2v3M22 12h-3" /></svg>
+        </span>
+        <span class="qa-text"><b>ติดตามการเติบโต</b><small>เป้าหมาย และกราฟการเติบโตของพอร์ต</small></span>
+      </a>
+      <a class="qa-item" href="../debts/">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6M6 10v10h12V10M10 20v-5h4v5" /></svg>
+        </span>
+        <span class="qa-text"><b>หนี้และค่างวด</b><small>บ้าน ประกัน รถ ยอดคงเหลือ</small></span>
+      </a>
+      <a class="qa-item" href="../refinance/" aria-current="page">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 9h13l-3-3M20 15H7l3 3" /></svg>
+        </span>
+        <span class="qa-text"><b>รีไฟแนนซ์ / รีไทม์</b><small>ครบโปรดอกเบี้ยบ้านแล้วเลือกทางไหนดี</small></span>
+      </a>
+      <a class="qa-item" href="../budget/">
+        <span class="qa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h4" /></svg>
+        </span>
+        <span class="qa-text"><b>เงินเดือนไปไหน</b><small>แบ่งเงินเดือนไปส่วนไหนบ้าง</small></span>
+      </a>
+    </div>
+    <button class="qa-btn" id="qa-btn" type="button" aria-expanded="false" aria-controls="qa-menu" aria-label="เปิดเมนู">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    </button>
+  </nav>
+
+  <script src="../shared/config.js"></script>
+  <script src="../shared/market.js"></script>
+  <script src="../shared/money-input.js"></script>
+  <script src="../shared/debt-core.js"></script>
+  <script src="refinance.js"></script>
+  <script src="../shared/quick-menu.js"></script>
+</body>
+</html>
